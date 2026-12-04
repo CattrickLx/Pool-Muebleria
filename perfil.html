@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi perfil | Pool Mueblería</title>
+
+    <link rel="stylesheet" href="estilos.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        'pool-cafe': '#3E2723',
+                        'pool-bg': '#F5F5F7',
+                        'pool-dark': '#1C1C1E',
+                        'pool-card': '#FFFFFF'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-pool-bg text-pool-dark font-sans antialiased overflow-x-hidden relative min-h-screen flex flex-col">
+
+    <!-- MOTOR ÓPTICO LIQUID GLASS -->
+    <svg style="position: absolute; width: 0; height: 0; pointer-events: none;" aria-hidden="true">
+        <defs>
+            <filter id="liquid-glass-refraction" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+                <feTurbulence type="fractalNoise" baseFrequency="0.012 0.04" numOctaves="1" seed="3" result="lente" />
+                <feGaussianBlur in="lente" stdDeviation="2" result="lenteSuave" />
+                <feDisplacementMap in="SourceGraphic" in2="lenteSuave" scale="18" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- BARRA DE NAVEGACIÓN GLOBAL ESTILO APPLE (LIQUID GLASS) -->
+    <div class="nav-container">
+        <header class="nav-glass">
+            <div class="flex items-center space-x-6 md:space-x-8">
+
+                <!-- Logo / Inicio -->
+                <a href="index.html" class="text-xl font-semibold tracking-tight hover:opacity-80 transition-opacity">
+                    <span>Pool <span class="font-light text-gray-500">Mueblería</span></span>
+                </a>
+
+                <div class="h-4 w-px bg-gray-400/30 hidden md:block"></div>
+
+                <!-- Enlaces Principales -->
+                <nav class="nav-links">
+                    <a href="producto.html" class="hover:text-gray-700 transition-colors">Productos</a>
+                    <a href="contacto.html" class="hover:text-gray-700 transition-colors">Contáctanos</a>
+                    <a href="ayuda.html" class="hover:text-gray-700 transition-colors">Ayuda</a>
+                </nav>
+
+                <div class="h-4 w-px bg-gray-400/30 hidden md:block"></div>
+
+                <!-- Iconos de Acción -->
+                <div class="flex items-center space-x-5">
+
+                    <!-- Buscador (Lupa) -->
+                    <div class="relative flex items-center">
+                        <button onclick="toggleMenu('search-dropdown')" title="Buscar" class="text-gray-700 hover:text-black transition-colors focus:outline-none cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"></path></svg>
+                        </button>
+                        <div id="search-dropdown" class="hidden absolute right-[-120px] md:right-[-60px] top-full mt-6 w-80 md:w-96 bg-white/80 backdrop-blur-2xl border border-white/50 rounded-[2rem] shadow-2xl p-6 text-pool-dark transition-all origin-top z-50">
+                            <div class="absolute -top-2 right-[124px] md:right-[64px] w-4 h-4 bg-white/80 backdrop-blur-2xl border-t border-l border-white/50 transform rotate-45"></div>
+                            <div class="relative z-10">
+                                <div class="relative mb-6 pb-2 border-b border-gray-400/30 flex items-center">
+                                    <svg class="w-5 h-5 text-gray-500 mr-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"></path></svg>
+                                    <input type="text" placeholder="Buscar en Pool Mueblería" class="w-full bg-transparent text-base font-medium outline-none placeholder-gray-500 text-black">
+                                </div>
+                                <div>
+                                    <p class="text-xs text-gray-500 mb-3 px-2 font-medium tracking-wide">Filtros rápidos</p>
+                                    <ul class="space-y-1 text-sm font-light">
+                                        <li><a href="producto.html" class="flex items-center gap-3 px-2 py-2 hover:bg-white/60 rounded-xl transition-colors"><span class="text-gray-400 font-serif text-lg leading-none">→</span> Sofás (3 plazas)</a></li>
+                                        <li><a href="producto.html" class="flex items-center gap-3 px-2 py-2 hover:bg-white/60 rounded-xl transition-colors"><span class="text-gray-400 font-serif text-lg leading-none">→</span> Sillones (1 plaza)</a></li>
+                                        <li><a href="producto.html" class="flex items-center gap-3 px-2 py-2 hover:bg-white/60 rounded-xl transition-colors"><span class="text-gray-400 font-serif text-lg leading-none">→</span> Mesas de Centro</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Carrito -->
+                    <div class="relative flex items-center">
+                        <button onclick="toggleMenu('cart-dropdown')" title="Carrito" class="relative text-gray-700 hover:text-black transition-colors focus:outline-none cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"></path></svg>
+                            <span id="cart-badge" class="hidden absolute -top-2 -right-2 bg-pool-cafe text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+                        </button>
+                        <div id="cart-dropdown" class="hidden absolute right-[-60px] top-full mt-6 w-80 md:w-96 bg-white/85 backdrop-blur-2xl border border-white/50 rounded-[2rem] shadow-2xl p-6 transition-all origin-top z-50 text-pool-dark">
+                            <div class="absolute -top-2 right-[64px] w-4 h-4 bg-white/85 backdrop-blur-2xl border-t border-l border-white/50 transform rotate-45"></div>
+                            <div class="relative z-10">
+                                <div class="flex justify-between items-center mb-4 pb-3 border-b border-gray-300/50">
+                                    <h3 class="text-base font-semibold tracking-tight text-pool-dark">Tu carrito</h3>
+                                    <span id="cart-count-label" class="text-xs text-gray-500 font-medium">0 artículos</span>
+                                </div>
+                                <div id="cart-empty-state" class="flex flex-col items-center justify-center py-4 text-center">
+                                    <svg class="w-14 h-14 text-gray-300 mb-3" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z"></path></svg>
+                                    <p class="text-sm text-gray-500 font-light mb-5">Aún no tienes artículos en tu carrito.</p>
+                                    <a href="producto.html" class="bg-transparent text-pool-cafe border border-pool-cafe px-6 py-2.5 rounded-full text-sm font-semibold hover:bg-gray-50 transition w-full text-center">Ir a comprar</a>
+                                </div>
+                                <ul id="cart-items-list" class="hidden space-y-3 max-h-64 overflow-y-auto pr-1 mb-4"></ul>
+                                <div id="cart-summary" class="hidden border-t border-gray-300/50 pt-4 space-y-2">
+                                    <div class="flex justify-between text-sm font-semibold text-pool-dark">
+                                        <span>Total estimado</span>
+                                        <span id="cart-total-price">$0 MXN</span>
+                                    </div>
+                                    <div class="flex justify-between text-xs text-gray-500">
+                                        <span>Anticipo hoy (80%)</span>
+                                        <span id="cart-advance-price">$0 MXN</span>
+                                    </div>
+                                    <button onclick="checkoutCart()" class="w-full mt-3 bg-pool-cafe text-white text-xs font-semibold py-3 rounded-full hover:opacity-90 transition shadow-md cursor-pointer">
+                                        Finalizar pedido
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Perfil / Sesión -->
+                    <div class="relative flex items-center">
+                        <button onclick="toggleMenu('profile-dropdown')" title="Cuenta" class="text-sm font-medium text-gray-700 hover:text-black transition-colors focus:outline-none flex items-center gap-2 cursor-pointer">
+                            <span id="session-text">Iniciar / Crear sesión</span>
+                            <div id="session-icon" class="hidden w-7 h-7 rounded-full bg-gray-200 border border-gray-300 flex items-center justify-center overflow-hidden">
+                                <svg class="w-4 h-4 text-gray-500 mt-1" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                            </div>
+                        </button>
+                        <div id="profile-dropdown" class="hidden absolute right-0 top-full mt-6 w-72 bg-white/80 backdrop-blur-2xl border border-white/50 rounded-[2rem] shadow-2xl p-6 text-pool-dark transition-all origin-top-right z-50">
+                            <div class="absolute -top-2 right-4 w-4 h-4 bg-white/80 backdrop-blur-2xl border-t border-l border-white/50 transform rotate-45"></div>
+                            <div class="relative z-10">
+                                <div id="login-form-nav">
+                                    <h3 class="text-lg font-semibold mb-4 tracking-tight text-center">Mi Cuenta</h3>
+                                    <form onsubmit="handleNavLogin(event)" class="space-y-3">
+                                        <input type="text" id="nav-username" placeholder="Correo (1234 o admin)" class="w-full bg-white/60 border border-gray-300 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-pool-cafe transition-all" required>
+                                        <input type="password" id="nav-password" placeholder="Contraseña (1234 o admin)" class="w-full bg-white/60 border border-gray-300 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-pool-cafe transition-all" required>
+                                        <p id="nav-login-error" class="text-xs text-red-500 hidden mt-1">Usuario o contraseña incorrectos</p>
+                                        <button type="submit" class="btn-primary mt-2 shadow-md w-full cursor-pointer" style="border-radius: 9999px; padding: 10px; font-size: 0.875rem;">Ingresar</button>
+                                    </form>
+                                    <div class="flex items-center my-5">
+                                        <div class="flex-grow border-t border-gray-400/20"></div>
+                                        <span class="mx-3 text-xs text-gray-500 font-light">o</span>
+                                        <div class="flex-grow border-t border-gray-400/20"></div>
+                                    </div>
+                                    <div class="text-center">
+                                        <a href="registro.html" class="text-sm font-medium text-gray-700 hover:text-black transition">Crear cuenta</a>
+                                    </div>
+                                </div>
+
+                                <div id="logged-in-menu" class="hidden">
+                                    <h3 id="user-greeting" class="text-lg font-semibold mb-4 tracking-tight px-3 border-b border-gray-400/20 pb-3">Hola</h3>
+                                    <ul id="user-menu-list" class="hidden space-y-1 text-sm font-light">
+                                        <li><a href="perfil.html" class="flex items-center gap-3 px-3 py-2 bg-white/70 font-medium rounded-xl transition-colors"><svg class="w-4 h-4 text-pool-cafe" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"></path></svg> Mi perfil</a></li>
+                                        <li><a href="pedidos.html" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors"><svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"></path></svg> Pedidos</a></li>
+                                        <li><a href="direcciones.html" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors"><svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"></path></svg> Tus direcciones</a></li>
+                                    </ul>
+                                    <ul id="admin-menu-list" class="hidden space-y-1 text-sm font-light">
+                                        <li><a href="producto.html?modo=inventario" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors"><svg class="w-4 h-4 text-pool-cafe" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"></path></svg> Gestión de inventario</a></li>
+                                        <li><a href="produccion.html" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors"><svg class="w-4 h-4 text-pool-cafe" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z"></path></svg> Cola de producción</a></li>
+                                        <li><a href="#" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors"><svg class="w-4 h-4 text-pool-cafe" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"></path></svg> Control de anticipos</a></li>
+                                    </ul>
+                                    <div class="border-t border-gray-400/20 my-2"></div>
+                                    <ul>
+                                        <li><button onclick="handleLogout()" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors text-red-600 cursor-pointer"><svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75"></path></svg> Cerrar sesión</button></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-grow max-w-4xl mx-auto w-full px-4 md:px-6 pt-32 pb-20">
+
+        <!-- BLOQUE SI NO HA INICIADO SESIÓN -->
+        <div id="profile-login-required" class="hidden bg-white/85 backdrop-blur-xl border border-white/60 rounded-[2rem] shadow-sm p-10 text-center max-w-lg mx-auto mt-10">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-amber-100 text-pool-cafe flex items-center justify-center">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                </svg>
+            </div>
+            <h1 class="text-2xl font-semibold text-pool-dark mb-2">Inicia sesión para ver tu perfil</h1>
+            <p class="text-sm text-gray-500 mb-6">Ingresa a tu cuenta desde la barra superior para consultar y editar tus datos personales.</p>
+            <a href="index.html" class="inline-block bg-pool-cafe text-white px-6 py-2.5 rounded-full text-sm font-semibold hover:opacity-90 transition">Volver al inicio</a>
+        </div>
+
+        <!-- VISTA DE PERFIL -->
+        <div id="profile-panel-view" class="hidden space-y-6">
+
+            <!-- Migas de pan -->
+            <div class="text-xs text-gray-500 flex items-center gap-2">
+                <a href="index.html" class="hover:text-pool-cafe transition">Mi cuenta</a>
+                <span>›</span>
+                <span class="text-pool-cafe font-medium">Mi perfil</span>
+            </div>
+
+            <!-- Tarjeta superior de identidad -->
+            <section class="bg-white rounded-[2rem] border border-gray-200/80 shadow-sm p-6 md:p-8 flex flex-col sm:flex-row items-center justify-between gap-5">
+                <div class="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
+                    <div id="profile-avatar-initials" class="w-20 h-20 rounded-full bg-pool-cafe text-white text-2xl font-semibold flex items-center justify-center shadow-md flex-shrink-0">
+                        US
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                            <h1 id="profile-header-name" class="text-2xl font-semibold tracking-tight text-pool-dark">Usuario</h1>
+                            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#F5F5F7] text-pool-cafe border border-gray-200">Cliente</span>
+                            <span id="profile-header-id" class="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-pool-cafe border border-amber-200">ID: USR-1001</span>
+                        </div>
+                        <p id="profile-header-email" class="text-sm text-gray-500 mt-1">1234@gmail.com</p>
+                    </div>
+                </div>
+
+                <button type="button" id="btn-toggle-edit-profile" onclick="toggleProfileEditMode(true)" class="px-5 py-2.5 rounded-full bg-pool-cafe text-white text-sm font-semibold hover:opacity-90 transition shadow-sm cursor-pointer flex-shrink-0">
+                    Editar perfil
+                </button>
+            </section>
+
+            <!-- Aviso de guardado -->
+            <div id="profile-save-toast" class="hidden rounded-2xl bg-emerald-50 border border-emerald-200 px-5 py-3 text-xs font-medium text-emerald-700 flex items-center gap-2">
+                <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+                <span id="profile-save-toast-text">Tus cambios se guardaron correctamente.</span>
+            </div>
+
+            <!-- Tarjeta de Información Personal -->
+            <section class="bg-white rounded-[2rem] border border-gray-200/80 shadow-sm p-6 md:p-8">
+                <div class="flex items-center justify-between mb-6 pb-4 border-b border-gray-100">
+                    <div>
+                        <h2 class="text-lg font-semibold text-pool-dark">Información personal</h2>
+                        <p class="text-xs text-gray-500 mt-0.5">Mantén actualizados tus datos de contacto para entregas y seguimiento.</p>
+                    </div>
+                </div>
+
+                <!-- Modo lectura -->
+                <div id="profile-view-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-sm">
+                    <div class="bg-[#F5F5F7]/70 rounded-2xl p-4 border border-gray-100">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Nombre completo</p>
+                        <p id="view-profile-name" class="font-medium text-pool-dark mt-1">—</p>
+                    </div>
+                    <div class="bg-[#F5F5F7]/70 rounded-2xl p-4 border border-gray-100">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Correo electrónico</p>
+                        <p id="view-profile-email" class="font-medium text-pool-dark mt-1">—</p>
+                    </div>
+                    <div class="bg-[#F5F5F7]/70 rounded-2xl p-4 border border-gray-100">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Teléfono</p>
+                        <p id="view-profile-phone" class="font-medium text-pool-dark mt-1">—</p>
+                    </div>
+                    <div class="bg-[#F5F5F7]/70 rounded-2xl p-4 border border-gray-100">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Fecha de nacimiento</p>
+                        <p id="view-profile-birthdate" class="font-medium text-pool-dark mt-1">—</p>
+                    </div>
+                </div>
+
+                <!-- Modo edición -->
+                <form id="profile-edit-form" onsubmit="saveProfileChanges(event)" class="hidden space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="edit-profile-name" class="block text-xs font-semibold text-pool-dark mb-1.5">Nombre completo</label>
+                            <input type="text" id="edit-profile-name" required placeholder="Ej. Ana Sofía Morales" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                        </div>
+                        <div>
+                            <label for="edit-profile-email" class="block text-xs font-semibold text-pool-dark mb-1.5">Correo electrónico</label>
+                            <input type="email" id="edit-profile-email" required placeholder="Ej. correo@ejemplo.com" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                        </div>
+                        <div>
+                            <label for="edit-profile-phone" class="block text-xs font-semibold text-pool-dark mb-1.5">Número de teléfono</label>
+                            <input type="tel" id="edit-profile-phone" required placeholder="Ej. 442 000 0000" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                        </div>
+                        <div>
+                            <label for="edit-profile-birthdate" class="block text-xs font-semibold text-pool-dark mb-1.5">Fecha de nacimiento</label>
+                            <input type="text" id="edit-profile-birthdate" maxlength="10" placeholder="dd/mm/aaaa" oninput="formatearFecha(this)" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-3 pt-2">
+                        <button type="button" onclick="toggleProfileEditMode(false)" class="px-5 py-2.5 rounded-full border border-pool-cafe text-pool-cafe text-sm font-semibold hover:bg-gray-50 transition cursor-pointer">
+                            Cancelar
+                        </button>
+                        <button type="submit" style="border-radius: 9999px; width: auto; padding: 10px 24px;" class="bg-pool-cafe text-white text-sm font-semibold hover:opacity-90 transition shadow-md cursor-pointer">
+                            Guardar cambios
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Tarjeta de Seguridad (Contraseña) -->
+            <section class="bg-white rounded-[2rem] border border-gray-200/80 shadow-sm p-6 md:p-8">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-semibold text-pool-dark">Seguridad y contraseña</h2>
+                        <p class="text-xs text-gray-500 mt-0.5">Actualiza tu contraseña periódicamente para mantener segura tu cuenta.</p>
+                    </div>
+                    <button type="button" onclick="togglePasswordBox()" class="px-4 py-2 rounded-full border border-gray-300 text-xs font-semibold text-pool-dark hover:bg-gray-50 transition cursor-pointer self-start sm:self-center">
+                        Cambiar contraseña
+                    </button>
+                </div>
+
+                <form id="profile-password-form" onsubmit="saveNewPassword(event)" class="hidden mt-5 pt-5 border-t border-gray-100 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="new-pass-input" class="block text-xs font-semibold text-pool-dark mb-1.5">Nueva contraseña</label>
+                            <input type="password" id="new-pass-input" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                        </div>
+                        <div>
+                            <label for="confirm-pass-input" class="block text-xs font-semibold text-pool-dark mb-1.5">Confirmar nueva contraseña</label>
+                            <input type="password" id="confirm-pass-input" required minlength="6" placeholder="Repite la contraseña" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-3">
+                        <button type="button" onclick="togglePasswordBox()" class="px-4 py-2 rounded-full border border-gray-300 text-xs font-medium text-gray-600 hover:bg-gray-50 transition cursor-pointer">
+                            Cancelar
+                        </button>
+                        <button type="submit" style="border-radius: 9999px; width: auto; padding: 8px 20px;" class="bg-pool-cafe text-white text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+                            Actualizar contraseña
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Accesos rápidos (Pedidos y Direcciones) -->
+            <section class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <a href="pedidos.html" class="bg-white rounded-[2rem] border border-gray-200/80 shadow-sm p-6 flex items-center justify-between hover:border-pool-cafe/50 hover:shadow-md transition group">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Historial</p>
+                        <h3 class="text-lg font-semibold text-pool-dark mt-1 group-hover:text-pool-cafe transition">Mis pedidos</h3>
+                        <p id="profile-orders-summary" class="text-xs text-gray-500 mt-1">0 pedidos registrados</p>
+                    </div>
+                    <span class="w-10 h-10 rounded-full bg-[#F5F5F7] group-hover:bg-pool-cafe group-hover:text-white text-pool-dark flex items-center justify-center transition">→</span>
+                </a>
+
+                <a href="direcciones.html" class="bg-white rounded-[2rem] border border-gray-200/80 shadow-sm p-6 flex items-center justify-between hover:border-pool-cafe/50 hover:shadow-md transition group">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Entregas</p>
+                        <h3 class="text-lg font-semibold text-pool-dark mt-1 group-hover:text-pool-cafe transition">Tus direcciones</h3>
+                        <p id="profile-addresses-summary" class="text-xs text-gray-500 mt-1">0 direcciones guardadas</p>
+                    </div>
+                    <span class="w-10 h-10 rounded-full bg-[#F5F5F7] group-hover:bg-pool-cafe group-hover:text-white text-pool-dark flex items-center justify-center transition">→</span>
+                </a>
+            </section>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-gray-200 py-8 text-center text-xs text-gray-500 mt-auto">
+        <div class="flex justify-center space-x-6 mb-4">
+            <a href="#" class="hover:text-black transition">Acerca de Pool Mueblería</a>
+            <a href="ayuda.html" class="hover:text-black transition">Soporte</a>
+            <a href="contacto.html" class="hover:text-black transition">Cotizaciones</a>
+        </div>
+        <p>&copy; 2026 Pool Mueblería. Todos los derechos reservados.</p>
+    </footer>
+
+    <!-- CEREBRO CENTRAL -->
+    <script src="app.js"></script>
+
+    <!-- LÓGICA DE MI PERFIL -->
+    <script>
+        function getInitials(name) {
+            const parts = String(name || 'U').trim().split(/\s+/);
+            if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+            return parts[0].slice(0, 2).toUpperCase();
+        }
+
+        function showProfileToast(message) {
+            const toast = document.getElementById('profile-save-toast');
+            const textEl = document.getElementById('profile-save-toast-text');
+            if (!toast) return;
+            if (textEl) textEl.textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3500);
+        }
+
+        function toggleProfileEditMode(isEditing) {
+            const viewBox = document.getElementById('profile-view-fields');
+            const editForm = document.getElementById('profile-edit-form');
+            const editBtn = document.getElementById('btn-toggle-edit-profile');
+
+            if (isEditing) {
+                const sesion = PoolDB.obtenerSesion();
+                if (!sesion) return;
+                const perfil = PoolDB.obtenerPerfil(sesion.id || sesion.username);
+
+                document.getElementById('edit-profile-name').value = perfil.name || '';
+                document.getElementById('edit-profile-email').value = perfil.email || '';
+                document.getElementById('edit-profile-phone').value = perfil.phone || '';
+                document.getElementById('edit-profile-birthdate').value = perfil.birthdate || '';
+
+                viewBox?.classList.add('hidden');
+                editForm?.classList.remove('hidden');
+                editBtn?.classList.add('hidden');
+            } else {
+                viewBox?.classList.remove('hidden');
+                editForm?.classList.add('hidden');
+                editBtn?.classList.remove('hidden');
+            }
+        }
+
+        function saveProfileChanges(e) {
+            e.preventDefault();
+            const sesion = PoolDB.obtenerSesion();
+            if (!sesion) return;
+
+            const userId = sesion.id || sesion.username;
+            const oldName = sesion.name;
+            const newEmail = document.getElementById('edit-profile-email').value.trim();
+
+            const emailRegex = /^[a-zA-Z0-9._%+\-]+@(gmail\.com|hotmail\.com|yahoo\.com|outlook\.com|icloud\.com)$/;
+            if (!emailRegex.test(newEmail)) {
+                alert('Usa un correo válido (@gmail.com, @hotmail.com, @outlook.com, @icloud.com o @yahoo.com).');
+                return;
+            }
+
+            const updatedProfile = {
+                name: document.getElementById('edit-profile-name').value.trim(),
+                email: newEmail,
+                phone: document.getElementById('edit-profile-phone').value.trim(),
+                birthdate: document.getElementById('edit-profile-birthdate').value.trim()
+            };
+
+            PoolDB.guardarPerfil(userId, updatedProfile);
+            PoolDB.guardarSesion({ ...sesion, id: userId, username: userId, name: updatedProfile.name, email: updatedProfile.email });
+            PoolDB.actualizarNombreEnPedidos(userId, oldName, updatedProfile.name);
+
+            renderSessionUI();
+            renderClientProfile();
+            toggleProfileEditMode(false);
+            showProfileToast('Tus datos personales se actualizaron. Ahora puedes iniciar sesión con tu nuevo correo.');
+        }
+
+        function togglePasswordBox() {
+            const form = document.getElementById('profile-password-form');
+            if (!form) return;
+            form.classList.toggle('hidden');
+            form.reset();
+        }
+
+        function saveNewPassword(e) {
+            e.preventDefault();
+            const sesion = PoolDB.obtenerSesion();
+            if (!sesion) return;
+
+            const pass1 = document.getElementById('new-pass-input').value;
+            const pass2 = document.getElementById('confirm-pass-input').value;
+            const passRegex = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}$/;
+
+            if (!passRegex.test(pass1)) {
+                alert('La contraseña debe tener mínimo 8 caracteres, una mayúscula, una minúscula y un número.');
+                return;
+            }
+            if (pass1 !== pass2) {
+                alert('Las contraseñas no coinciden.');
+                return;
+            }
+
+            PoolDB.actualizarCuenta(sesion.id || sesion.username, { password: pass1 });
+            togglePasswordBox();
+            showProfileToast('Tu contraseña se actualizó correctamente. Úsala en tu próximo inicio de sesión.');
+        }
+
+        function renderClientProfile() {
+            const sesion = PoolDB.obtenerSesion();
+            const loginRequired = document.getElementById('profile-login-required');
+            const panelView = document.getElementById('profile-panel-view');
+
+            if (!sesion) {
+                loginRequired?.classList.remove('hidden');
+                panelView?.classList.add('hidden');
+                return;
+            }
+
+            loginRequired?.classList.add('hidden');
+            panelView?.classList.remove('hidden');
+
+            const userId = sesion.id || sesion.username;
+            const perfil = PoolDB.obtenerPerfil(userId);
+
+            PoolDB.actualizarNombreEnPedidos(userId, 'Usuario', perfil.name || sesion.name);
+
+            document.getElementById('profile-avatar-initials').textContent = getInitials(perfil.name);
+            document.getElementById('profile-header-name').textContent = perfil.name || 'Usuario';
+            document.getElementById('profile-header-id').textContent = `ID: ${perfil.id}`;
+            document.getElementById('profile-header-email').textContent = perfil.email || 'Sin correo';
+
+            document.getElementById('view-profile-name').textContent = perfil.name || '—';
+            document.getElementById('view-profile-email').textContent = perfil.email || '—';
+            document.getElementById('view-profile-phone').textContent = perfil.phone || '—';
+            document.getElementById('view-profile-birthdate').textContent = perfil.birthdate || '—';
+
+            const normId = normalizeText(userId);
+            const orders = PoolDB.obtenerPedidos().filter(o => {
+                if (o.clienteUsername) return normalizeText(o.clienteUsername) === normId;
+                const c = normalizeText(o.cliente);
+                return c === normalizeText(sesion.name) || c === normId || c === normalizeText(perfil.name);
+            });
+            const addresses = PoolDB.obtenerDirecciones(userId);
+
+            const ordersEl = document.getElementById('profile-orders-summary');
+            const addrEl = document.getElementById('profile-addresses-summary');
+
+            if (ordersEl) {
+                ordersEl.textContent = `${orders.length} ${orders.length === 1 ? 'pedido registrado' : 'pedidos registrados'}`;
+            }
+            if (addrEl) {
+                addrEl.textContent = `${addresses.length} ${addresses.length === 1 ? 'dirección guardada' : 'direcciones guardadas'}`;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderClientProfile();
+        });
+    </script>
+</body>
+</html>

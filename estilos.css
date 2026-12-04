@@ -60,27 +60,8 @@ body {
 }
 
 .nav-glass {
-    /* Transparencia de cristal puro sin empañar excesivamente */
-    background: linear-gradient(
-        135deg,
-        rgba(255, 255, 255, 0.14) 0%,
-        rgba(255, 255, 255, 0.04) 50%,
-        rgba(255, 255, 255, 0.12) 100%
-    );
-
-    /* Deformación de lente (SVG) + desenfoque mínimo de 2px */
-    -webkit-backdrop-filter: blur(3px) saturate(180%) brightness(1.05);
-    backdrop-filter: url(#liquid-glass-refraction) blur(2px) saturate(190%) brightness(1.06);
-
+    position: relative;
     border-radius: 9999px;
-
-    /* Borde exterior + Reflejos especulares internos de cristal curvo */
-    border: 1px solid rgba(255, 255, 255, 0.38);
-    box-shadow:
-        0 8px 24px -4px rgba(0, 0, 0, 0.12),
-        inset 0 1.5px 2px rgba(255, 255, 255, 0.85),
-        inset 0 -1.5px 2px rgba(255, 255, 255, 0.45),
-        inset 0 0 14px rgba(255, 255, 255, 0.15);
 
     /* MAQUETACIÓN FLEXBOX (Centrado compacto) */
     display: flex;
@@ -90,32 +71,294 @@ body {
     font-size: 0.875rem;
     font-weight: 500;
     width: max-content;
+}
 
-    /* Física de resorte fluido para el modificador .interactive() */
+/* Capa de cristal independiente para no bloquear la refracción de los menús hijos */
+.nav-glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+
+    background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.24) 0%,
+        rgba(255, 255, 255, 0.10) 50%,
+        rgba(255, 255, 255, 0.20) 100%
+    );
+
+    -webkit-backdrop-filter: blur(4px) saturate(185%) brightness(1.06);
+    backdrop-filter: url(#liquid-glass-refraction) blur(3px) saturate(195%) brightness(1.07);
+
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    box-shadow:
+        0 8px 24px -4px rgba(0, 0, 0, 0.14),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.88),
+        inset 0 -1.5px 2px rgba(255, 255, 255, 0.48),
+        inset 0 0 16px rgba(255, 255, 255, 0.18);
+
     transition:
-        transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
         box-shadow 0.35s ease,
         background 0.35s ease,
         border-color 0.35s ease,
         backdrop-filter 0.35s ease;
 }
 
-/* Iluminación especular al pasar el puntero (sin mover ni escalar la barra) */
-.nav-glass:hover {
+.nav-glass > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* Iluminación especular al pasar el puntero */
+.nav-glass:hover::before {
     background: linear-gradient(
         135deg,
-        rgba(255, 255, 255, 0.22) 0%,
-        rgba(255, 255, 255, 0.07) 50%,
-        rgba(255, 255, 255, 0.18) 100%
+        rgba(255, 255, 255, 0.30) 0%,
+        rgba(255, 255, 255, 0.14) 50%,
+        rgba(255, 255, 255, 0.26) 100%
     );
-    border-color: rgba(255, 255, 255, 0.65);
-    -webkit-backdrop-filter: blur(3px) saturate(200%) brightness(1.09);
-    backdrop-filter: url(#liquid-glass-refraction) blur(2px) saturate(210%) brightness(1.1);
+    border-color: rgba(255, 255, 255, 0.68);
+    -webkit-backdrop-filter: blur(4px) saturate(200%) brightness(1.09);
+    backdrop-filter: url(#liquid-glass-refraction) blur(3px) saturate(210%) brightness(1.1);
     box-shadow:
-        0 14px 32px -6px rgba(0, 0, 0, 0.16),
+        0 14px 32px -6px rgba(0, 0, 0, 0.18),
         inset 0 2px 3px rgba(255, 255, 255, 0.95),
         inset 0 -2px 3px rgba(255, 255, 255, 0.6),
         inset 0 0 22px rgba(255, 255, 255, 0.28);
+}
+
+/* Halo de luz y contraste en los textos e íconos de la barra superior */
+.nav-glass a,
+.nav-glass button,
+.nav-glass span {
+    text-shadow:
+        0 0 10px rgba(255, 255, 255, 0.95),
+        0 1px 2px rgba(255, 255, 255, 0.90);
+}
+
+.nav-glass .nav-links a,
+.nav-glass #session-text {
+    color: #1C1C1E;
+}
+
+.nav-glass svg {
+    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.95));
+}
+
+/* Mantiene limpia la burbuja café del contador del carrito */
+.nav-glass #cart-badge {
+    text-shadow: none !important;
+    color: #FFFFFF !important;
+}
+
+/* =======================================================
+   MENÚS DESPLEGABLES LIQUID GLASS + LEGIBILIDAD ESTILO iOS
+   ======================================================= */
+#search-dropdown,
+#cart-dropdown,
+#profile-dropdown,
+#mobile-menu {
+    background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.30) 0%,
+        rgba(255, 255, 255, 0.14) 50%,
+        rgba(255, 255, 255, 0.26) 100%
+    ) !important;
+    -webkit-backdrop-filter: blur(5px) saturate(185%) brightness(1.07) !important;
+    backdrop-filter: url(#liquid-glass-refraction) blur(3.5px) saturate(195%) brightness(1.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.50) !important;
+    box-shadow:
+        0 16px 38px -8px rgba(0, 0, 0, 0.20),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.90),
+        inset 0 -1.5px 2px rgba(255, 255, 255, 0.50),
+        inset 0 0 18px rgba(255, 255, 255, 0.22) !important;
+
+    opacity: 0;
+    transform: scale(0.88) translateY(-10px);
+    pointer-events: none;
+    transition:
+        transform 0.34s cubic-bezier(0.22, 1.2, 0.36, 1),
+        opacity 0.22s ease;
+    will-change: transform, opacity;
+}
+
+#search-dropdown.is-open,
+#cart-dropdown.is-open,
+#profile-dropdown.is-open,
+#mobile-menu.is-open {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    pointer-events: auto;
+}
+
+/* Oculta el rombo blanco superior para mantener limpio el cristal */
+#search-dropdown > div.rotate-45,
+#cart-dropdown > div.rotate-45,
+#profile-dropdown > div.rotate-45,
+#mobile-menu > div.rotate-45 {
+    display: none;
+}
+
+/* Halo de luz sutil y tinta oscura nítida para leer sobre cualquier fondo */
+#search-dropdown h3,
+#search-dropdown p,
+#search-dropdown a,
+#search-dropdown span,
+#search-dropdown input,
+#cart-dropdown h3,
+#cart-dropdown p,
+#cart-dropdown a,
+#cart-dropdown span,
+#profile-dropdown h3,
+#profile-dropdown p,
+#profile-dropdown a,
+#profile-dropdown span,
+#profile-dropdown button,
+#mobile-menu p,
+#mobile-menu a,
+#mobile-menu span {
+    text-shadow:
+        0 0 10px rgba(255, 255, 255, 0.95),
+        0 1px 2px rgba(255, 255, 255, 0.90);
+}
+
+#search-dropdown a,
+#search-dropdown input,
+#cart-dropdown p,
+#profile-dropdown a,
+#mobile-menu a {
+    color: #1C1C1E;
+    font-weight: 500;
+}
+
+#search-dropdown input::placeholder {
+    color: #3A3A3C;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+}
+
+/* Halo suave en los íconos SVG dentro de los menús de cristal */
+#search-dropdown svg,
+#cart-dropdown svg,
+#profile-dropdown svg,
+#mobile-menu svg {
+    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9));
+}
+
+/* Quita el halo de los botones sólidos cafés para mantenerlos nítidos */
+#profile-dropdown .btn-primary,
+#cart-dropdown button.bg-pool-cafe,
+#cart-dropdown .bg-pool-cafe {
+    text-shadow: none !important;
+    color: #FFFFFF !important;
+}
+
+/* Conserva los cuadros de texto de Iniciar sesión semitransparentes para buena lectura */
+#profile-dropdown input[type="text"],
+#profile-dropdown input[type="password"] {
+    background: rgba(255, 255, 255, 0.72) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-color: rgba(255, 255, 255, 0.65) !important;
+    text-shadow: none !important;
+}
+
+#profile-dropdown input[type="text"]:focus,
+#profile-dropdown input[type="password"]:focus {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border-color: #3E2723 !important;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+/* Espaciado lateral para los divisores verticales de la cápsula */
+.nav-glass .w-px {
+    margin-left: 1.5rem;
+    margin-right: 1.5rem;
+}
+
+/* =======================================================
+   MENÚS DESPLEGABLES LIQUID GLASS + ANIMACIÓN ESTILO APPLE
+   ======================================================= */
+#search-dropdown,
+#cart-dropdown,
+#profile-dropdown,
+#mobile-menu {
+    /* Mismo cristal con refracción y reflejos especulares que la barra */
+    background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.18) 0%,
+        rgba(255, 255, 255, 0.06) 50%,
+        rgba(255, 255, 255, 0.15) 100%
+    ) !important;
+    -webkit-backdrop-filter: blur(4px) saturate(185%) brightness(1.05) !important;
+    backdrop-filter: url(#liquid-glass-refraction) blur(3px) saturate(195%) brightness(1.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.42) !important;
+    box-shadow:
+        0 16px 38px -8px rgba(0, 0, 0, 0.18),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.85),
+        inset 0 -1.5px 2px rgba(255, 255, 255, 0.45),
+        inset 0 0 18px rgba(255, 255, 255, 0.16) !important;
+
+    opacity: 0;
+    transform: scale(0.84) translateY(-10px);
+    filter: blur(6px);
+    pointer-events: none;
+    transition:
+        transform 0.34s cubic-bezier(0.22, 1.2, 0.36, 1),
+        opacity 0.22s ease,
+        filter 0.22s ease;
+    will-change: transform, opacity;
+}
+
+#search-dropdown.is-open,
+#cart-dropdown.is-open,
+#profile-dropdown.is-open,
+#mobile-menu.is-open {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+    pointer-events: auto;
+}
+
+/* Oculta el rombo blanco superior para mantener limpio el cristal */
+#search-dropdown > div.rotate-45,
+#cart-dropdown > div.rotate-45,
+#profile-dropdown > div.rotate-45,
+#mobile-menu > div.rotate-45 {
+    display: none;
+}
+
+/* Conserva los cuadros de texto de Iniciar sesión semitransparentes para buena lectura */
+#profile-dropdown input[type="text"],
+#profile-dropdown input[type="password"] {
+    background: rgba(255, 255, 255, 0.72) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-color: rgba(255, 255, 255, 0.65) !important;
+}
+
+#profile-dropdown input[type="text"]:focus,
+#profile-dropdown input[type="password"]:focus {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border-color: #3E2723 !important;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+/* Espaciado lateral para los divisores verticales de la cápsula */
+.nav-glass .w-px {
+    margin-left: 1.5rem;
+    margin-right: 1.5rem;
 }
 
 /* =======================================================
@@ -606,6 +849,26 @@ button[type="submit"] {
 /* =======================================================
    7. EFECTO EMERGENTE EN TARJETAS DE PRODUCTO (Carrusel y Catálogo)
    ======================================================= */
+#carousel {
+    padding-left: 3rem !important;
+    padding-right: 3rem !important;
+    margin-left: -2.5rem;
+    margin-right: -2.5rem;
+    scroll-padding-left: 3rem;
+    scroll-padding-right: 3rem;
+}
+
+@media (max-width: 767px) {
+    #carousel {
+        padding-left: 1.5rem !important;
+        padding-right: 1.5rem !important;
+        margin-left: -1rem;
+        margin-right: -1rem;
+        scroll-padding-left: 1.5rem;
+        scroll-padding-right: 1.5rem;
+    }
+}
+
 .product-card-pop {
     position: relative;
     z-index: 1;
@@ -837,4 +1100,132 @@ button[type="submit"] {
     flex: none;
     width: 20rem; /* Igual a w-80 de las tarjetas del carrusel */
     min-height: 365px;
+}
+
+/* =======================================================
+   12. GALERÍA EXPANDIBLE EN MODAL DE COMPRA (MULTI-NAVEGADOR)
+   ======================================================= */
+#purchase-content.modal-gallery-ready {
+    overflow: visible !important;
+}
+
+.modal-gallery-col {
+    border-radius: 2.5rem 2.5rem 0 0;
+    z-index: 30;
+}
+
+.modal-options-col {
+    border-radius: 0 0 2.5rem 2.5rem;
+    overflow: hidden;
+}
+
+@media (min-width: 768px) {
+    .modal-gallery-col {
+        border-radius: 2.5rem 0 0 2.5rem;
+    }
+    .modal-options-col {
+        border-radius: 0 2.5rem 2.5rem 0;
+    }
+}
+
+.modal-gallery-stage {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    transform: translateY(-50%);
+    border-radius: inherit;
+    overflow: hidden;
+    background-color: #F5F5F7;
+    transition:
+        width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.42s ease,
+        border-radius 0.38s ease;
+    cursor: zoom-in;
+    will-change: width, height, left;
+}
+
+.modal-gallery-stage.is-expanded {
+    border-radius: 2rem;
+    background-color: transparent;
+    box-shadow: 0 30px 65px -12px rgba(0, 0, 0, 0.42);
+    z-index: 50;
+}
+
+.modal-gallery-stage img {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    display: block;
+}
+
+/* Botones de flecha circulares estilo Apple */
+.modal-gallery-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 60;
+    width: 38px;
+    height: 38px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    color: #1C1C1E;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    cursor: pointer;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.modal-gallery-arrow:hover {
+    background: #ffffff;
+    transform: translateY(-50%) scale(1.1);
+}
+
+.modal-gallery-arrow.prev { left: 14px; }
+.modal-gallery-arrow.next { right: 14px; }
+
+.modal-gallery-dots {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+/* Garantiza que se oculten por completo cuando solo hay 1 imagen */
+.modal-gallery-arrow.hidden,
+.modal-gallery-dots.hidden {
+    display: none !important;
+}
+
+.modal-gallery-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: rgba(28, 28, 30, 0.28);
+    transition: all 0.25s ease;
+    cursor: pointer;
+}
+
+.modal-gallery-dot.active {
+    width: 16px;
+    background: #3E2723;
 }

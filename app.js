@@ -111,7 +111,7 @@ const FILTROS_INICIALES = {
 };
 
 const INICIO_INICIAL = {
-    heroSlot1ProductId: 6, // Sofá Premium Cuero (arriba izquierda)
+    heroSlot1ProductId: 6,
     heroSlot2: {
         title: "Hecho en Querétaro",
         subtitle: "Fabricación directa y artesanal.",
@@ -122,13 +122,84 @@ const INICIO_INICIAL = {
         title: "Transparencia Total.",
         subtitle: "Trabajamos bajo un modelo 80/20. Asegura tu pedido con el 80% de anticipo y liquida el resto el día que lo recibes en tu hogar.",
         btnText: "Ver políticas de pago",
-        img: "" // Sin imagen de fondo por defecto
+        img: ""
     },
-    heroSlot4ProductId: 2, // Sillón Nórdico (abajo derecha)
-    carouselProductIds: [4, 1, 2, 5, 3, 6] // Mínimo 6, máximo 10
+    heroSlot4ProductId: 2,
+    carouselProductIds: [4, 1, 2, 5, 3, 6]
 };
 
+const CUENTAS_INICIALES = [
+    {
+        id: 'USR-1001',
+        role: 'user',
+        email: '1234@gmail.com',
+        password: 'Pool1234',
+        name: 'Usuario',
+        phone: '442 000 0000',
+        birthdate: '15/05/1998'
+    },
+    {
+        id: 'ADM-0001',
+        role: 'admin',
+        email: 'admin@gmail.com',
+        password: 'Admin1234',
+        name: 'Admin',
+        phone: '442 123 4567',
+        birthdate: '01/01/1990'
+    }
+];
+
 const PoolDB = {
+    obtenerPoliticaAnticipo() {
+        const guardado = localStorage.getItem('pool_anticipo_pct');
+        if (guardado === null) return 80;
+        const num = parseInt(guardado, 10);
+        return Number.isNaN(num) ? 80 : Math.min(100, Math.max(1, num));
+    },
+
+    guardarPoliticaAnticipo(porcentaje) {
+        const num = Math.min(100, Math.max(1, Math.round(Number(porcentaje) || 80)));
+        localStorage.setItem('pool_anticipo_pct', String(num));
+        CONFIG.ANTICIPO_PORCENTAJE = num / 100;
+        return num;
+    },
+
+    obtenerCuentas() {
+        const guardadas = localStorage.getItem('pool_accounts');
+        if (!guardadas) {
+            const copia = JSON.parse(JSON.stringify(CUENTAS_INICIALES));
+            // Si ya había un perfil guardado en la cuenta vieja "1234", lo conservamos
+            try {
+                const perfilViejo = JSON.parse(localStorage.getItem('pool_profile_1234'));
+                if (perfilViejo && perfilViejo.name) {
+                    copia[0].name = perfilViejo.name;
+                    if (perfilViejo.phone) copia[0].phone = perfilViejo.phone;
+                    if (perfilViejo.birthdate) copia[0].birthdate = perfilViejo.birthdate;
+                }
+            } catch {}
+            localStorage.setItem('pool_accounts', JSON.stringify(copia));
+            return copia;
+        }
+        return JSON.parse(guardadas);
+    },
+
+    guardarCuentas(cuentas) {
+        localStorage.setItem('pool_accounts', JSON.stringify(cuentas));
+    },
+
+    obtenerCuentaPorId(userId) {
+        return this.obtenerCuentas().find(c => c.id === userId) || null;
+    },
+
+    actualizarCuenta(userId, cambios) {
+        const cuentas = this.obtenerCuentas();
+        const idx = cuentas.findIndex(c => c.id === userId);
+        if (idx === -1) return null;
+        cuentas[idx] = { ...cuentas[idx], ...cambios, id: cuentas[idx].id }; // El ID nunca cambia
+        this.guardarCuentas(cuentas);
+        return cuentas[idx];
+    },
+
     obtenerProductos() {
         const guardados = localStorage.getItem('pool_productos');
         if (guardados === null) {
@@ -196,7 +267,14 @@ const PoolDB = {
     },
 
     obtenerSesion() {
-        return JSON.parse(localStorage.getItem('pool_session')) || null;
+        const sesion = JSON.parse(localStorage.getItem('pool_session')) || null;
+        // Migración automática si el usuario tenía la sesión vieja con username "1234"
+        if (sesion && !sesion.id) {
+            sesion.id = sesion.role === 'admin' ? 'ADM-0001' : 'USR-1001';
+            sesion.username = sesion.id;
+            localStorage.setItem('pool_session', JSON.stringify(sesion));
+        }
+        return sesion;
     },
 
     guardarSesion(sesion) {
@@ -212,12 +290,117 @@ const PoolDB = {
         const pedidos = this.obtenerPedidos();
         pedidos.unshift(nuevoPedido);
         localStorage.setItem('pool_orders', JSON.stringify(pedidos));
+    },
+
+    actualizarEstatusPedido(orderId, nuevoEstatus) {
+        const pedidos = this.obtenerPedidos();
+        const pedido = pedidos.find(p => p.id === orderId);
+        if (pedido) {
+            pedido.estatus = nuevoEstatus;
+            localStorage.setItem('pool_orders', JSON.stringify(pedidos));
+        }
+    },
+
+    actualizarNombreEnPedidos(userId, oldName, newName) {
+        const pedidos = this.obtenerPedidos();
+        const normId = normalizeText(userId);
+        const normOld = normalizeText(oldName);
+        let changed = false;
+
+        pedidos.forEach(p => {
+            const pUser = normalizeText(p.clienteUsername || '');
+            const pName = normalizeText(p.cliente || '');
+            const esDeEstaCuenta =
+                pUser === normId ||
+                (normId === 'usr-1001' && (pUser === '1234' || pName === 'usuario' || pName === normOld));
+
+            if (esDeEstaCuenta) {
+                p.clienteUsername = userId;
+                p.cliente = newName;
+                changed = true;
+            }
+        });
+
+        if (changed) {
+            localStorage.setItem('pool_orders', JSON.stringify(pedidos));
+        }
+    },
+
+    eliminarPedido(orderId) {
+        const pedidos = this.obtenerPedidos().filter(p => p.id !== orderId);
+        localStorage.setItem('pool_orders', JSON.stringify(pedidos));
+    },
+
+    obtenerDirecciones(userId) {
+        const key = `pool_addresses_${userId || 'invitado'}`;
+        try {
+            const direct = JSON.parse(localStorage.getItem(key));
+            if (direct && direct.length > 0) return direct;
+            // Migración automática de direcciones guardadas bajo "1234"
+            if (userId === 'USR-1001') {
+                const viejas = JSON.parse(localStorage.getItem('pool_addresses_1234')) || [];
+                if (viejas.length > 0) {
+                    localStorage.setItem(key, JSON.stringify(viejas));
+                    return viejas;
+                }
+            }
+            return direct || [];
+        } catch {
+            return [];
+        }
+    },
+
+    guardarDirecciones(userId, direcciones) {
+        const key = `pool_addresses_${userId || 'invitado'}`;
+        localStorage.setItem(key, JSON.stringify(direcciones));
+    },
+
+    obtenerPerfil(userId) {
+        const cuenta = this.obtenerCuentaPorId(userId);
+        if (cuenta) {
+            return {
+                id: cuenta.id,
+                name: cuenta.name,
+                email: cuenta.email,
+                phone: cuenta.phone,
+                birthdate: cuenta.birthdate
+            };
+        }
+        return {
+            id: userId || 'USR-0000',
+            name: 'Usuario',
+            email: '1234@gmail.com',
+            phone: '442 000 0000',
+            birthdate: '15/05/1998'
+        };
+    },
+
+    guardarPerfil(userId, perfil) {
+        this.actualizarCuenta(userId, {
+            name: perfil.name,
+            email: perfil.email,
+            phone: perfil.phone,
+            birthdate: perfil.birthdate
+        });
     }
 };
 
+// Sincroniza el porcentaje guardado al cargar el script
+CONFIG.ANTICIPO_PORCENTAJE = PoolDB.obtenerPoliticaAnticipo() / 100;
+
 /* ==========================================================================
-   2. UTILIDADES GLOBALES
+   2. UTILIDADES GLOBALES Y POLÍTICA DE ANTICIPO DINÁMICA
    ========================================================================== */
+function getAnticipoPorcentaje() {
+    const pct = PoolDB.obtenerPoliticaAnticipo();
+    CONFIG.ANTICIPO_PORCENTAJE = pct / 100;
+    return pct;
+}
+
+function isFullPaymentPolicy() {
+    return getAnticipoPorcentaje() >= 100;
+}
+
 function formatMXN(amount) {
     return `$${Number(amount).toLocaleString('es-MX')} MXN`;
 }
@@ -250,13 +433,179 @@ function isHomeEditMode() {
     return params.get('modo') === 'editar-inicio' && sesion?.role === 'admin';
 }
 
+function syncStaticPolicyTexts() {
+    const pct = getAnticipoPorcentaje();
+    const restPct = 100 - pct;
+
+    // 1. Tarjeta de política en ayuda.html
+    const faqCard = document.getElementById('politica-80-20');
+    if (faqCard) {
+        const h3 = faqCard.querySelector('h3');
+        const p = faqCard.querySelector('p');
+        if (pct >= 100) {
+            if (h3) h3.textContent = '¿Cómo funciona la política de pago?';
+            if (p) p.textContent = 'Todos nuestros pedidos se liquidan al 100% al momento de confirmar tu compra para iniciar de inmediato la fabricación a medida de tu mueble.';
+        } else {
+            if (h3) h3.textContent = `¿Cómo funciona la política ${pct}/${restPct}?`;
+            if (p) p.textContent = `Para iniciar la producción solicitamos un anticipo del ${pct}%. El ${restPct}% restante se liquida al momento de la entrega de tu producto, garantizando así tu completa satisfacción con el resultado final.`;
+        }
+    }
+
+    // 2. Enlace de términos en registro.html
+    const termsLink = document.querySelector('label[for="terminos"] a.terms-link');
+    if (termsLink) {
+        termsLink.textContent = pct >= 100
+            ? 'términos y políticas de pago'
+            : `términos y la política de anticipo ${pct}/${restPct}`;
+    }
+}
+
+function applyAdvancePolicyUI() {
+    renderCart();
+    updateModalTotal();
+    renderHomePage();
+    renderSidebarFilters();
+    syncAddModalSelects();
+    syncStaticPolicyTexts();
+}
+
+/* ==========================================================================
+   2.5 MODAL DE CONTROL DE ANTICIPOS (ADMIN)
+   ========================================================================== */
+function ensureAdvancePolicyModal() {
+    if (document.getElementById('advance-policy-modal')) return;
+
+    const modalHTML = `
+        <div id="advance-policy-modal" class="hidden fixed inset-0 z-[130] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+            <div class="bg-white/95 backdrop-blur-2xl border border-white/60 rounded-[2rem] shadow-2xl max-w-md w-full p-7 text-left">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-pool-cafe">Panel de Control</p>
+                        <h3 class="text-xl font-semibold text-pool-dark">Control de anticipos</h3>
+                    </div>
+                    <button type="button" onclick="closeAdvancePolicyModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition cursor-pointer">✕</button>
+                </div>
+
+                <p class="text-xs text-gray-500 leading-relaxed mb-5">
+                    Define el porcentaje de anticipo. El resto contra entrega se calcula automáticamente. Si eliges <strong>100%</strong>, se cobrará el total de inmediato y se ocultará el anticipo en todo el sitio.
+                </p>
+
+                <!-- Atajos rápidos -->
+                <div class="flex flex-wrap gap-2 mb-5">
+                    <button type="button" onclick="setAdvancePolicyInput(50)" class="px-3 py-1.5 rounded-full text-xs font-medium bg-[#F5F5F7] hover:bg-gray-200 text-pool-dark transition cursor-pointer">50 / 50</button>
+                    <button type="button" onclick="setAdvancePolicyInput(60)" class="px-3 py-1.5 rounded-full text-xs font-medium bg-[#F5F5F7] hover:bg-gray-200 text-pool-dark transition cursor-pointer">60 / 40</button>
+                    <button type="button" onclick="setAdvancePolicyInput(80)" class="px-3 py-1.5 rounded-full text-xs font-medium bg-[#F5F5F7] hover:bg-gray-200 text-pool-dark transition cursor-pointer">80 / 20</button>
+                    <button type="button" onclick="setAdvancePolicyInput(100)" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-pool-cafe/10 hover:bg-pool-cafe/20 text-pool-cafe transition cursor-pointer">100% Contado</button>
+                </div>
+
+                <!-- Control de anticipo (editable) y contra entrega (automático) -->
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="bg-[#F5F5F7]/80 border border-gray-200 rounded-2xl p-3.5">
+                        <label for="advance-pct-input" class="block text-[11px] font-semibold text-pool-dark mb-1">Anticipo (%)</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="advance-pct-input" min="1" max="100" step="1" value="80" oninput="syncAdvancePolicyPreview(this.value)" class="w-full bg-white border border-gray-300 rounded-xl px-3 py-2 text-lg font-semibold text-pool-cafe outline-none focus:border-pool-cafe">
+                            <span class="text-sm font-semibold text-gray-500">%</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#F5F5F7]/50 border border-gray-200/80 rounded-2xl p-3.5 flex flex-col justify-between">
+                        <span class="block text-[11px] font-semibold text-gray-500 mb-1">Contra entrega</span>
+                        <div class="py-2">
+                            <span id="advance-rest-preview" class="text-lg font-semibold text-pool-dark">20%</span>
+                            <p class="text-[10px] text-gray-400">Calculado automático</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-5 px-1">
+                    <input type="range" id="advance-pct-slider" min="1" max="100" step="1" value="80" oninput="syncAdvancePolicyPreview(this.value)" class="w-full accent-pool-cafe cursor-pointer">
+                    <div class="flex justify-between text-[10px] text-gray-400 mt-1 font-medium">
+                        <span>1%</span>
+                        <span>50%</span>
+                        <span>80%</span>
+                        <span>100%</span>
+                    </div>
+                </div>
+
+                <div id="advance-policy-notice" class="rounded-2xl p-3.5 text-xs mb-6 border bg-[#F5F5F7] border-gray-200/80 text-gray-600"></div>
+
+                <div class="flex gap-3">
+                    <button type="button" onclick="closeAdvancePolicyModal()" class="flex-1 py-2.5 px-4 rounded-full border border-pool-cafe text-pool-cafe text-sm font-semibold hover:bg-gray-50 transition cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="button" onclick="saveAdvancePolicyModal()" class="flex-1 py-2.5 px-4 rounded-full bg-pool-cafe text-white text-sm font-semibold hover:opacity-90 transition shadow-md cursor-pointer">
+                        Guardar
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+}
+
+function openAdvancePolicyModal() {
+    const sesion = PoolDB.obtenerSesion();
+    if (sesion?.role !== 'admin') return;
+
+    closeDropdown(document.getElementById('profile-dropdown'));
+    ensureAdvancePolicyModal();
+
+    const currentPct = getAnticipoPorcentaje();
+    syncAdvancePolicyPreview(currentPct);
+
+    document.getElementById('advance-policy-modal')?.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeAdvancePolicyModal() {
+    document.getElementById('advance-policy-modal')?.classList.add('hidden');
+    document.body.style.overflow = 'auto';
+}
+
+function setAdvancePolicyInput(val) {
+    syncAdvancePolicyPreview(val);
+}
+
+function syncAdvancePolicyPreview(rawVal) {
+    let pct = parseInt(rawVal, 10);
+    if (Number.isNaN(pct)) pct = 1;
+    pct = Math.min(100, Math.max(1, pct));
+    const rest = 100 - pct;
+
+    const inputEl = document.getElementById('advance-pct-input');
+    const sliderEl = document.getElementById('advance-pct-slider');
+    const restEl = document.getElementById('advance-rest-preview');
+    const noticeEl = document.getElementById('advance-policy-notice');
+
+    if (inputEl && Number(inputEl.value) !== pct) inputEl.value = pct;
+    if (sliderEl) sliderEl.value = pct;
+    if (restEl) restEl.textContent = `${rest}%`;
+
+    if (noticeEl) {
+        if (pct >= 100) {
+            noticeEl.className = 'rounded-2xl p-3.5 text-xs mb-6 border bg-amber-50 border-amber-200 text-pool-cafe';
+            noticeEl.innerHTML = '<strong>Pago completo (100%):</strong> Se eliminará la opción y el cálculo de anticipo en el carrito, modal de compra y textos del sitio.';
+        } else {
+            noticeEl.className = 'rounded-2xl p-3.5 text-xs mb-6 border bg-[#F5F5F7] border-gray-200/80 text-gray-600';
+            noticeEl.innerHTML = `<strong>Política ${pct}/${rest}:</strong> El cliente verá automáticamente el cálculo del <strong>${pct}% de anticipo</strong> y el <strong>${rest}% contra entrega</strong>.`;
+        }
+    }
+}
+
+function saveAdvancePolicyModal() {
+    const inputEl = document.getElementById('advance-pct-input');
+    const val = inputEl ? inputEl.value : 80;
+    PoolDB.guardarPoliticaAnticipo(val);
+    closeAdvancePolicyModal();
+    applyAdvancePolicyUI();
+}
+
 /* ==========================================================================
    3. MENÚS DESPLEGABLES DE LA BARRA DE NAVEGACIÓN (ANIMACIÓN ESTILO APPLE)
    ========================================================================== */
 function openDropdown(element) {
     if (!element) return;
     element.classList.remove('hidden');
-    // Fuerza un repaint para que CSS anime desde el estado comprimido
     void element.offsetWidth;
     element.classList.add('is-open');
 }
@@ -299,31 +648,80 @@ document.addEventListener('click', (event) => {
 });
 
 /* ==========================================================================
-   4. SESIÓN PERSISTENTE (USUARIO / ADMIN)
+   4. SESIÓN PERSISTENTE (USUARIO / ADMIN CON ID FIJO Y CORREO)
    ========================================================================== */
 function syncAdminInventoryLink() {
+    // Actualiza placeholders del formulario de login en todas las páginas
+    const navUserInput = document.getElementById('nav-username');
+    const navPassInput = document.getElementById('nav-password');
+    if (navUserInput) navUserInput.placeholder = 'Correo electrónico';
+    if (navPassInput) navPassInput.placeholder = 'Contraseña';
+
+    // 1. Conectar enlaces del menú de Administrador
     const adminMenu = document.getElementById('admin-menu-list');
-    if (!adminMenu) return;
+    if (adminMenu) {
+        const adminLinks = adminMenu.querySelectorAll('a');
+        adminLinks.forEach(link => {
+            const text = normalizeText(link.textContent);
+            if (text.includes('gestion de inventario')) {
+                link.setAttribute('href', 'producto.html?modo=inventario');
+            } else if (text.includes('cola de produccion')) {
+                link.setAttribute('href', 'produccion.html');
+            } else if (text.includes('control de anticipos')) {
+                link.setAttribute('href', '#');
+                link.onclick = (e) => {
+                    e.preventDefault();
+                    openAdvancePolicyModal();
+                };
+            }
+        });
 
-    const adminLinks = adminMenu.querySelectorAll('a');
-    adminLinks.forEach(link => {
-        if (normalizeText(link.textContent).includes('gestion de inventario')) {
-            link.setAttribute('href', 'producto.html?modo=inventario');
+        if (!adminMenu.querySelector('a[href="index.html?modo=editar-inicio"]')) {
+            const li = document.createElement('li');
+            li.innerHTML = `
+                <a href="index.html?modo=editar-inicio" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors">
+                    <svg class="w-4 h-4 text-pool-cafe" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
+                    </svg>
+                    Editar inicio
+                </a>
+            `;
+            adminMenu.insertBefore(li, adminMenu.children[1] || null);
         }
-    });
+    }
 
-    // Agrega acceso directo a "Editar página de inicio" en el panel de admin si no existe
-    if (!adminMenu.querySelector('a[href="index.html?modo=editar-inicio"]')) {
-        const li = document.createElement('li');
-        li.innerHTML = `
-            <a href="index.html?modo=editar-inicio" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors">
-                <svg class="w-4 h-4 text-pool-cafe" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
-                </svg>
-                Editar inicio
-            </a>
-        `;
-        adminMenu.insertBefore(li, adminMenu.children[1] || null);
+    // 2. Conectar enlaces del menú de Cliente ("Mi perfil", "Pedidos" y "Tus direcciones")
+    const userMenu = document.getElementById('user-menu-list');
+    if (userMenu) {
+        const userLinks = userMenu.querySelectorAll('a');
+        userLinks.forEach(link => {
+            const text = normalizeText(link.textContent);
+            if (text.includes('pedidos')) {
+                link.setAttribute('href', 'pedidos.html');
+            } else if (text.includes('tus selecciones') || text.includes('tus direcciones')) {
+                link.setAttribute('href', 'direcciones.html');
+                link.innerHTML = `
+                    <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                    </svg>
+                    Tus direcciones
+                `;
+            }
+        });
+
+        if (!userMenu.querySelector('a[href="perfil.html"]')) {
+            const li = document.createElement('li');
+            li.innerHTML = `
+                <a href="perfil.html" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors">
+                    <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                    </svg>
+                    Mi perfil
+                </a>
+            `;
+            userMenu.insertBefore(li, userMenu.firstChild);
+        }
     }
 }
 
@@ -352,7 +750,9 @@ function renderSessionUI() {
             if (adminMenuList) adminMenuList.classList.remove('hidden');
             if (userMenuList) userMenuList.classList.add('hidden');
         } else {
-            if (userGreeting) userGreeting.innerText = `Hola, ${sesion.name}`;
+            const perfil = PoolDB.obtenerPerfil(sesion.id || sesion.username);
+            const displayName = (perfil && perfil.name) ? perfil.name.split(' ')[0] : sesion.name;
+            if (userGreeting) userGreeting.innerText = `Hola, ${displayName}`;
             if (userMenuList) userMenuList.classList.remove('hidden');
             if (adminMenuList) adminMenuList.classList.add('hidden');
         }
@@ -366,27 +766,40 @@ function renderSessionUI() {
 
 function handleNavLogin(e) {
     e.preventDefault();
-    const user = document.getElementById('nav-username').value.trim();
-    const pass = document.getElementById('nav-password').value.trim();
+    const emailInput = document.getElementById('nav-username').value.trim().toLowerCase();
+    const passInput = document.getElementById('nav-password').value.trim();
     const errorMsg = document.getElementById('nav-login-error');
 
     if (errorMsg) errorMsg.classList.add('hidden');
 
-    if (user === '1234' && pass === '1234') {
-        PoolDB.guardarSesion({ username: '1234', name: 'Usuario', role: 'user' });
+    const cuentas = PoolDB.obtenerCuentas();
+    const cuenta = cuentas.find(c =>
+        c.email.toLowerCase() === emailInput && c.password === passInput
+    );
+
+    if (cuenta) {
+        PoolDB.guardarSesion({
+            id: cuenta.id,
+            username: cuenta.id,
+            name: cuenta.name,
+            email: cuenta.email,
+            role: cuenta.role
+        });
         renderSessionUI();
         renderSidebarFilters();
         applyCatalogFilters();
         renderHomePage();
-    } else if (user === 'admin' && pass === 'admin') {
-        PoolDB.guardarSesion({ username: 'admin', name: 'Admin', role: 'admin' });
-        renderSessionUI();
-        renderSidebarFilters();
-        applyCatalogFilters();
-        renderHomePage();
+        if (typeof renderProductionQueue === 'function') renderProductionQueue();
+        if (typeof renderClientOrders === 'function') renderClientOrders();
+        if (typeof renderClientAddresses === 'function') renderClientAddresses();
+        if (typeof renderClientProfile === 'function') renderClientProfile();
     } else {
-        if (errorMsg) errorMsg.classList.remove('hidden');
-        else alert('Usuario o contraseña incorrectos. Usa "1234" o "admin".');
+        if (errorMsg) {
+            errorMsg.textContent = 'Correo o contraseña incorrectos.';
+            errorMsg.classList.remove('hidden');
+        } else {
+            alert('Correo o contraseña incorrectos.');
+        }
     }
 }
 
@@ -401,9 +814,16 @@ function handleLogout() {
     renderSessionUI();
 
     const params = new URLSearchParams(window.location.search);
+    const currentPage = window.location.pathname.split('/').pop();
     if (params.get('modo') === 'inventario') {
         window.location.href = 'producto.html';
-    } else if (params.get('modo') === 'editar-inicio') {
+    } else if (
+        params.get('modo') === 'editar-inicio' ||
+        currentPage === 'produccion.html' ||
+        currentPage === 'pedidos.html' ||
+        currentPage === 'direcciones.html' ||
+        currentPage === 'perfil.html'
+    ) {
         window.location.href = 'index.html';
     } else {
         renderSidebarFilters();
@@ -480,7 +900,20 @@ function renderCart() {
     }).join('');
 
     if (totalEl) totalEl.innerText = formatMXN(grandTotal);
-    if (advanceEl) advanceEl.innerText = formatMXN(Math.round(grandTotal * CONFIG.ANTICIPO_PORCENTAJE));
+
+    if (advanceEl) {
+        const advanceRow = advanceEl.parentElement;
+        const advanceLabel = advanceEl.previousElementSibling;
+        const pct = getAnticipoPorcentaje();
+
+        if (pct >= 100) {
+            if (advanceRow) advanceRow.classList.add('hidden');
+        } else {
+            if (advanceRow) advanceRow.classList.remove('hidden');
+            if (advanceLabel) advanceLabel.innerText = `Anticipo hoy (${pct}%)`;
+            advanceEl.innerText = formatMXN(Math.round(grandTotal * (pct / 100)));
+        }
+    }
 }
 
 function updateCartQty(id, delta) {
@@ -522,6 +955,66 @@ function formatAmazonPrice(amount) {
     })}`;
 }
 
+function getPdfSafeImageSrc(src) {
+    if (!src) return '';
+    if (src.startsWith('data:')) return src;
+    const sep = src.includes('?') ? '&' : '?';
+    return `${src}${sep}pdf_cb=${Date.now()}`;
+}
+
+function waitForImagesToLoad(container, timeoutMs = 2500) {
+    const imgs = Array.from(container.querySelectorAll('img'));
+    if (imgs.length === 0) return Promise.resolve();
+
+    return Promise.race([
+        Promise.all(imgs.map(img => new Promise(resolve => {
+            if (img.complete && img.naturalWidth > 0) return resolve();
+            img.onload = resolve;
+            img.onerror = resolve;
+        }))),
+        new Promise(resolve => setTimeout(resolve, timeoutMs))
+    ]);
+}
+
+async function generatePdfFromHtmlString(pdfHTML, filename) {
+    await loadHtml2PdfLibrary();
+
+    const wrapper = document.createElement('div');
+    wrapper.style.position = 'absolute';
+    wrapper.style.top = '0';
+    wrapper.style.left = '0';
+    wrapper.style.width = '700px';
+    wrapper.style.background = '#ffffff';
+    wrapper.style.zIndex = '-1';
+    wrapper.style.pointerEvents = 'none';
+    wrapper.innerHTML = pdfHTML;
+    document.body.appendChild(wrapper);
+
+    try {
+        await waitForImagesToLoad(wrapper);
+
+        const pdfOptions = {
+            margin: 10,
+            filename,
+            image: { type: 'jpeg', quality: 0.96 },
+            html2canvas: {
+                scale: 2,
+                useCORS: true,
+                allowTaint: true,
+                logging: false,
+                scrollY: 0,
+                scrollX: 0
+            },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+            pagebreak: { mode: ['css', 'legacy'] }
+        };
+
+        await window.html2pdf().set(pdfOptions).from(wrapper.firstElementChild).save();
+    } finally {
+        wrapper.remove();
+    }
+}
+
 function ensureCheckoutConfirmModal() {
     if (document.getElementById('checkout-confirm-modal')) return;
 
@@ -537,7 +1030,7 @@ function ensureCheckoutConfirmModal() {
                     </div>
                     <h3 class="text-lg font-semibold text-pool-dark mb-2">Confirmar y descargar pedido</h3>
                     <p class="text-sm text-gray-600 leading-relaxed mb-3">
-                        Al confirmar, se descargará automáticamente un archivo <strong>PDF</strong> con el resumen completo de tu pedido.
+                        Al confirmar, se asignará un <strong>N.º de pedido</strong> y se descargará automáticamente un archivo <strong>PDF</strong> con tu resumen completo.
                     </p>
                     <div class="bg-[#F5F5F7] rounded-2xl p-3.5 text-xs text-gray-600 text-left mb-6 border border-gray-200/70">
                         <p class="font-semibold text-pool-dark mb-1">¿Qué debes hacer después?</p>
@@ -562,7 +1055,7 @@ function ensureCheckoutConfirmModal() {
                     </div>
                     <h3 class="text-lg font-semibold text-pool-dark mb-2">¡PDF descargado!</h3>
                     <p class="text-sm text-gray-600 leading-relaxed mb-6">
-                        Tu archivo <strong class="text-pool-dark">Resumen_Pedido_Pool.pdf</strong> ya está en tu dispositivo. Abre WhatsApp y <strong>adjúntalo manualmente</strong> en el grupo.
+                        Tu archivo <strong id="checkout-pdf-filename" class="text-pool-dark">Pedido_Pool.pdf</strong> ya está en tu dispositivo. Abre WhatsApp y <strong>adjúntalo manualmente</strong> en el grupo.
                     </p>
                     <div class="flex flex-col gap-2.5">
                         <a id="checkout-whatsapp-link" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 rounded-full bg-[#25D366] text-white text-sm font-semibold hover:opacity-90 transition shadow-md">
@@ -603,64 +1096,89 @@ function closeCheckoutConfirmModal() {
     document.getElementById('checkout-confirm-modal')?.classList.add('hidden');
 }
 
-function buildOrderPdfHTML(cart, total) {
-    const fechaFormateada = new Date().toLocaleDateString('es-MX', {
+function buildOrderPdfHTML(cart, total, options = {}) {
+    const fechaFormateada = options.fechaFormateada || new Date().toLocaleDateString('es-MX', {
         day: 'numeric',
         month: 'long',
         year: 'numeric'
     });
 
+    const orderId = options.orderId || '';
     const sesion = PoolDB.obtenerSesion();
-    const clienteLabel = sesion ? `Cliente: ${sesion.username || sesion.name}` : 'Cliente Invitado';
+    const clienteLabel = options.clienteLabel || (sesion ? `Cliente: ${sesion.username || sesion.name}` : 'Cliente Invitado');
+    const pct = typeof options.anticipoPct === 'number' ? options.anticipoPct : getAnticipoPorcentaje();
+    const restPct = 100 - pct;
+    const anticipo = Math.round(total * (pct / 100));
+    const restante = total - anticipo;
+
+    const advanceRowsHTML = pct >= 100 ? '' : `
+        <tr>
+            <td style="padding: 6px 0 2px 0; color: #565959;">Anticipo (${pct}%):</td>
+            <td style="padding: 6px 0 2px 0; text-align: right; color: #0f1111;">${formatAmazonPrice(anticipo)}</td>
+        </tr>
+        <tr>
+            <td style="padding: 2px 0; color: #565959;">Contra entrega (${restPct}%):</td>
+            <td style="padding: 2px 0; text-align: right; color: #0f1111;">${formatAmazonPrice(restante)}</td>
+        </tr>
+    `;
 
     const itemsHTML = cart.map((item, idx) => {
-        const lineTotal = item.unitPrice * item.qty;
+        const lineTotal = Number(item.unitPrice || 0) * Number(item.qty || 1);
         const borderTop = idx > 0 ? 'border-top: 1px solid #e7e7e7; padding-top: 14px; margin-top: 14px;' : '';
         const customLine = item.customSummary
-            ? `<div style="font-size: 12px; color: #565959; margin-top: 2px;">Extras: ${item.customSummary}</div>`
+            ? `<div style="font-size: 12px; color: #565959; margin-top: 2px;">Extras: ${escapeHTML(item.customSummary)}</div>`
             : '';
+        const safeImg = getPdfSafeImageSrc(item.img);
 
         return `
-            <div style="display: flex; gap: 16px; align-items: flex-start; ${borderTop}">
-                <img src="${item.img}" crossorigin="anonymous" alt="${item.title}"
-                     style="width: 88px; height: 88px; object-fit: cover; border-radius: 6px; border: 1px solid #e7e7e7; flex-shrink: 0;">
-                <div style="flex: 1;">
-                    <div style="font-size: 14px; font-weight: 600; color: #007185; line-height: 1.35;">
-                        ${item.title}
-                    </div>
-                    <div style="font-size: 12px; color: #565959; margin-top: 4px;">
-                        Tamaño: ${item.size}
-                    </div>
-                    <div style="font-size: 12px; color: #565959; margin-top: 2px;">
-                        Acabado: ${item.material}
-                    </div>
-                    ${customLine}
-                    <div style="font-size: 12px; color: #565959; margin-top: 2px;">
-                        Cantidad: ${item.qty}
-                    </div>
-                    <div style="font-size: 14px; font-weight: 600; color: #0f1111; margin-top: 6px;">
-                        ${formatAmazonPrice(lineTotal)}
-                    </div>
-                </div>
+            <div style="page-break-inside: avoid; ${borderTop}">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <tr>
+                        <td style="width: 96px; vertical-align: top; padding-right: 14px;">
+                            <img src="${safeImg}" crossorigin="anonymous" alt="${escapeHTML(item.title)}"
+                                 style="width: 84px; height: 84px; object-fit: cover; border-radius: 6px; border: 1px solid #e7e7e7; display: block;">
+                        </td>
+                        <td style="vertical-align: top;">
+                            <div style="font-size: 14px; font-weight: 600; color: #007185; line-height: 1.35;">
+                                ${escapeHTML(item.title)}
+                            </div>
+                            <div style="font-size: 12px; color: #565959; margin-top: 4px;">
+                                Tamaño: ${escapeHTML(item.size || 'Estándar')}
+                            </div>
+                            <div style="font-size: 12px; color: #565959; margin-top: 2px;">
+                                Acabado: ${escapeHTML(item.material || 'Estándar')}
+                            </div>
+                            ${customLine}
+                            <div style="font-size: 12px; color: #565959; margin-top: 2px;">
+                                Cantidad: ${item.qty || 1}
+                            </div>
+                            <div style="font-size: 14px; font-weight: 600; color: #0f1111; margin-top: 6px;">
+                                ${formatAmazonPrice(lineTotal)}
+                            </div>
+                        </td>
+                    </tr>
+                </table>
             </div>
         `;
     }).join('');
 
     return `
-        <div style="font-family: Arial, Helvetica, sans-serif; color: #0f1111; padding: 28px 32px; background: #ffffff; width: 720px; box-sizing: border-box;">
-            <h1 style="font-size: 26px; font-weight: 400; margin: 0 0 6px 0; color: #0f1111;">
+        <div style="font-family: Arial, Helvetica, sans-serif; color: #0f1111; padding: 12px 16px; background: #ffffff; width: 680px; box-sizing: border-box;">
+            <h1 style="font-size: 24px; font-weight: 600; margin: 0 0 6px 0; color: #0f1111;">
                 Resumen del pedido
             </h1>
-            <div style="font-size: 13px; color: #0f1111; margin-bottom: 16px;">
-                Pedido realizado el ${fechaFormateada} &nbsp;|&nbsp; ${clienteLabel}
+            <div style="font-size: 12px; color: #0f1111; margin-bottom: 16px;">
+                Pedido realizado el ${fechaFormateada}
+                ${orderId ? `&nbsp;|&nbsp; <strong>Pedido N.º ${orderId}</strong>` : ''}
+                &nbsp;|&nbsp; ${escapeHTML(clienteLabel)}
             </div>
 
-            <!-- CUADRO SUPERIOR: SOLO RESUMEN DEL PEDIDO -->
-            <div style="border: 1px solid #d5d9d9; border-radius: 8px; padding: 16px 20px; margin-bottom: 18px;">
+            <!-- CUADRO SUPERIOR: RESUMEN DEL PEDIDO -->
+            <div style="border: 1px solid #d5d9d9; border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; page-break-inside: avoid;">
                 <div style="font-size: 14px; font-weight: 700; margin-bottom: 10px; color: #0f1111;">
                     Resumen del pedido
                 </div>
-                <table style="width: 100%; max-width: 340px; border-collapse: collapse; font-size: 13px;">
+                <table style="width: 100%; max-width: 360px; border-collapse: collapse; font-size: 12px;">
                     <tr>
                         <td style="padding: 3px 0; color: #0f1111;">Productos:</td>
                         <td style="padding: 3px 0; text-align: right; color: #0f1111;">${formatAmazonPrice(total)}</td>
@@ -677,22 +1195,42 @@ function buildOrderPdfHTML(cart, total) {
                         <td style="padding: 6px 0 0 0; font-weight: 700; color: #0f1111;">Total (IVA incluido, en caso de ser aplicable):</td>
                         <td style="padding: 6px 0 0 0; text-align: right; font-weight: 700; color: #0f1111; vertical-align: top;">${formatAmazonPrice(total)}</td>
                     </tr>
+                    ${advanceRowsHTML}
                 </table>
             </div>
 
             <!-- CUADRO INFERIOR: LISTA DE PRODUCTOS -->
-            <div style="border: 1px solid #d5d9d9; border-radius: 8px; padding: 18px 20px;">
-                <div style="font-size: 16px; font-weight: 700; margin-bottom: 14px; color: #0f1111;">
+            <div style="border: 1px solid #d5d9d9; border-radius: 8px; padding: 16px 18px;">
+                <div style="font-size: 15px; font-weight: 700; margin-bottom: 14px; color: #0f1111;">
                     Artículos incluidos en tu pedido
                 </div>
                 ${itemsHTML}
             </div>
 
-            <div style="text-align: center; font-size: 11px; color: #565959; margin-top: 28px;">
+            <div style="text-align: center; font-size: 11px; color: #565959; margin-top: 22px;">
                 © 2026 Pool Mueblería
             </div>
         </div>
     `;
+}
+
+async function descargarPdfDePedido(orderId) {
+    const pedido = PoolDB.obtenerPedidos().find(p => p.id === orderId);
+    if (!pedido) return;
+
+    try {
+        const pdfHTML = buildOrderPdfHTML(pedido.items || [], pedido.total || 0, {
+            orderId: pedido.id,
+            fechaFormateada: pedido.fechaLarga || pedido.fecha,
+            clienteLabel: `Cliente: ${pedido.cliente || 'Cliente Invitado'}`,
+            anticipoPct: typeof pedido.anticipoPct === 'number' ? pedido.anticipoPct : 80
+        });
+
+        await generatePdfFromHtmlString(pdfHTML, `Pedido_${pedido.id}.pdf`);
+    } catch (err) {
+        console.error('Error al descargar PDF del pedido:', err);
+        alert('No se pudo generar el PDF de este pedido.');
+    }
 }
 
 async function confirmDownloadAndOpenWhatsApp() {
@@ -706,42 +1244,45 @@ async function confirmDownloadAndOpenWhatsApp() {
     }
 
     const total = cart.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0);
-    const anticipo = Math.round(total * CONFIG.ANTICIPO_PORCENTAJE);
+    const pct = getAnticipoPorcentaje();
+    const anticipo = Math.round(total * (pct / 100));
     const restante = total - anticipo;
     const sesion = PoolDB.obtenerSesion();
+    const ahora = new Date();
+    const fechaLarga = ahora.toLocaleDateString('es-MX', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+    });
 
     const pedido = {
         id: 'POOL-' + Date.now().toString().slice(-6),
-        fecha: new Date().toLocaleDateString('es-MX'),
-        cliente: sesion ? sesion.name : 'Cliente Invitado',
+        fecha: ahora.toLocaleDateString('es-MX'),
+        fechaLarga,
+        fechaISO: ahora.toISOString(),
+        cliente: sesion ? (sesion.name || sesion.username) : 'Cliente Invitado',
         items: cart,
         total,
         anticipo,
         restante,
-        estatus: 'Pendiente de anticipo (80%)'
+        anticipoPct: pct,
+        estatus: pct >= 100 ? 'Pendiente de pago' : 'Pendiente de anticipo'
     };
     PoolDB.guardarPedido(pedido);
 
     try {
-        await loadHtml2PdfLibrary();
+        const pdfHTML = buildOrderPdfHTML(cart, total, {
+            orderId: pedido.id,
+            fechaFormateada: fechaLarga,
+            clienteLabel: `Cliente: ${pedido.cliente}`,
+            anticipoPct: pct
+        });
 
-        const container = document.createElement('div');
-        container.style.position = 'fixed';
-        container.style.left = '-9999px';
-        container.style.top = '0';
-        container.innerHTML = buildOrderPdfHTML(cart, total);
-        document.body.appendChild(container);
+        const pdfFilename = `Pedido_${pedido.id}.pdf`;
+        await generatePdfFromHtmlString(pdfHTML, pdfFilename);
 
-        const pdfOptions = {
-            margin: 10,
-            filename: 'Resumen_Pedido_Pool.pdf',
-            image: { type: 'jpeg', quality: 0.96 },
-            html2canvas: { scale: 2, useCORS: true, logging: false },
-            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        };
-
-        await window.html2pdf().set(pdfOptions).from(container.firstElementChild).save();
-        document.body.removeChild(container);
+        PoolDB.guardarCarrito([]);
+        renderCart();
 
         const targetUrl = (CONFIG.WHATSAPP_GROUP_URL && !CONFIG.WHATSAPP_GROUP_URL.includes('PEGA_AQUI'))
             ? CONFIG.WHATSAPP_GROUP_URL
@@ -749,6 +1290,9 @@ async function confirmDownloadAndOpenWhatsApp() {
 
         const waLink = document.getElementById('checkout-whatsapp-link');
         if (waLink) waLink.href = targetUrl;
+
+        const fileLabel = document.getElementById('checkout-pdf-filename');
+        if (fileLabel) fileLabel.textContent = pdfFilename;
 
         document.getElementById('checkout-step-confirm')?.classList.add('hidden');
         document.getElementById('checkout-step-done')?.classList.remove('hidden');
@@ -765,7 +1309,7 @@ async function confirmDownloadAndOpenWhatsApp() {
 }
 
 /* ==========================================================================
-   6. MODAL DE COMPRA Y PERSONALIZACIÓN (CON SOPORTE PARA APARTADOS EXTRA)
+   6. MODAL DE COMPRA Y PERSONALIZACIÓN (GALERÍA EXPANDIBLE + COLORES + EXTRAS)
    ========================================================================== */
 let currentProduct = {
     img: '',
@@ -777,6 +1321,275 @@ let currentProduct = {
     materialExtra: 0,
     customSelections: {}
 };
+
+let modalGalleryImages = [];
+let modalGalleryIndex = 0;
+let modalGalleryTimer = null;
+let modalGalleryExpanded = false;
+
+function stopModalGalleryAutoplay() {
+    if (modalGalleryTimer) {
+        clearInterval(modalGalleryTimer);
+        modalGalleryTimer = null;
+    }
+}
+
+function startModalGalleryAutoplay() {
+    stopModalGalleryAutoplay();
+    if (modalGalleryImages.length < 2 || modalGalleryExpanded) return;
+    modalGalleryTimer = setInterval(() => {
+        changeModalGalleryImage(1);
+    }, 1500);
+}
+
+function expandModalGallery() {
+    const imgEl = document.getElementById('modal-image');
+    const stage = imgEl?.closest('.modal-gallery-stage');
+    const leftCol = stage?.parentElement;
+    if (!imgEl || !stage || !leftCol) return;
+
+    modalGalleryExpanded = true;
+    stopModalGalleryAutoplay();
+
+    const applyTargetSize = () => {
+        if (!modalGalleryExpanded) return;
+        const natW = imgEl.naturalWidth || leftCol.offsetWidth;
+        const natH = imgEl.naturalHeight || leftCol.offsetHeight;
+        const ratio = natW / natH;
+
+        const isMobile = window.innerWidth < 768;
+        const maxW = window.innerWidth * (isMobile ? 0.92 : 0.80);
+        const maxH = window.innerHeight * 0.84;
+
+        let targetW = maxW;
+        let targetH = targetW / ratio;
+        if (targetH > maxH) {
+            targetH = maxH;
+            targetW = targetH * ratio;
+        }
+
+        // Fija el punto de partida en píxeles antes de animar para que funcione en todos los navegadores
+        if (!stage.style.width) {
+            stage.style.width = `${leftCol.offsetWidth}px`;
+            stage.style.height = `${leftCol.offsetHeight}px`;
+            stage.style.left = '0px';
+            void stage.offsetWidth;
+        }
+
+        stage.classList.add('is-expanded');
+        stage.style.width = `${Math.round(targetW)}px`;
+        stage.style.height = `${Math.round(targetH)}px`;
+        stage.style.left = isMobile ? '0px' : '-20px';
+    };
+
+    if (imgEl.complete && imgEl.naturalWidth > 0) {
+        applyTargetSize();
+    } else {
+        imgEl.onload = applyTargetSize;
+    }
+}
+
+function collapseModalGallery(instant = false) {
+    const imgEl = document.getElementById('modal-image');
+    const stage = imgEl?.closest('.modal-gallery-stage');
+    const leftCol = stage?.parentElement;
+    modalGalleryExpanded = false;
+
+    if (!stage || !leftCol) return;
+
+    stage.classList.remove('is-expanded');
+
+    if (instant) {
+        stage.style.width = '';
+        stage.style.height = '';
+        stage.style.left = '';
+        return;
+    }
+
+    stage.style.width = `${leftCol.offsetWidth}px`;
+    stage.style.height = `${leftCol.offsetHeight}px`;
+    stage.style.left = '0px';
+
+    setTimeout(() => {
+        if (!modalGalleryExpanded) {
+            stage.style.width = '';
+            stage.style.height = '';
+            stage.style.left = '';
+        }
+    }, 430);
+
+    startModalGalleryAutoplay();
+}
+
+function updateModalGalleryView() {
+    const imgEl = document.getElementById('modal-image');
+    const prevBtn = document.getElementById('modal-gallery-prev');
+    const nextBtn = document.getElementById('modal-gallery-next');
+    const dotsContainer = document.getElementById('modal-gallery-dots');
+
+    const hasMultiple = modalGalleryImages.length >= 2;
+
+    if (prevBtn) {
+        prevBtn.classList.toggle('hidden', !hasMultiple);
+        prevBtn.style.display = hasMultiple ? 'flex' : 'none';
+    }
+    if (nextBtn) {
+        nextBtn.classList.toggle('hidden', !hasMultiple);
+        nextBtn.style.display = hasMultiple ? 'flex' : 'none';
+    }
+
+    if (dotsContainer) {
+        dotsContainer.classList.toggle('hidden', !hasMultiple);
+        dotsContainer.style.display = hasMultiple ? 'flex' : 'none';
+        if (hasMultiple) {
+            dotsContainer.innerHTML = modalGalleryImages.map((_, idx) => `
+                <button type="button"
+                        onclick="event.stopPropagation(); goToModalGalleryImage(${idx})"
+                        class="modal-gallery-dot ${idx === modalGalleryIndex ? 'active' : ''}"
+                        aria-label="Ver imagen ${idx + 1}"></button>
+            `).join('');
+        } else {
+            dotsContainer.innerHTML = '';
+        }
+    }
+
+    if (imgEl && modalGalleryImages[modalGalleryIndex]) {
+        const nextSrc = modalGalleryImages[modalGalleryIndex];
+        if (imgEl.getAttribute('src') !== nextSrc) {
+            imgEl.setAttribute('src', nextSrc);
+        }
+        if (modalGalleryExpanded) {
+            expandModalGallery();
+        }
+    }
+}
+
+function changeModalGalleryImage(delta) {
+    if (modalGalleryImages.length < 2) return;
+    modalGalleryIndex = (modalGalleryIndex + delta + modalGalleryImages.length) % modalGalleryImages.length;
+    updateModalGalleryView();
+}
+
+function goToModalGalleryImage(idx) {
+    if (idx < 0 || idx >= modalGalleryImages.length) return;
+    modalGalleryIndex = idx;
+    updateModalGalleryView();
+}
+
+function setupPurchaseModalGallery(productObj, fallbackImg) {
+    stopModalGalleryAutoplay();
+
+    const modalContent = document.getElementById('purchase-content');
+    const imgEl = document.getElementById('modal-image');
+    if (!imgEl || !modalContent) return;
+
+    const leftCol = imgEl.closest('.modal-gallery-col') || imgEl.parentElement;
+    const rightCol = leftCol?.nextElementSibling;
+
+    modalContent.classList.add('modal-gallery-ready');
+    if (leftCol) leftCol.classList.add('modal-gallery-col');
+    if (rightCol) rightCol.classList.add('modal-options-col');
+
+    if (leftCol && !leftCol.querySelector('.modal-gallery-stage')) {
+        const stage = document.createElement('div');
+        stage.className = 'modal-gallery-stage';
+        leftCol.appendChild(stage);
+        stage.appendChild(imgEl);
+
+        stage.insertAdjacentHTML('beforeend', `
+            <button type="button" id="modal-gallery-prev" onclick="event.stopPropagation(); changeModalGalleryImage(-1)" class="modal-gallery-arrow prev hidden" style="display: none;" title="Imagen anterior">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+                </svg>
+            </button>
+            <button type="button" id="modal-gallery-next" onclick="event.stopPropagation(); changeModalGalleryImage(1)" class="modal-gallery-arrow next hidden" style="display: none;" title="Siguiente imagen">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                </svg>
+            </button>
+            <div id="modal-gallery-dots" class="modal-gallery-dots hidden" style="display: none;"></div>
+        `);
+
+        leftCol.addEventListener('mouseenter', expandModalGallery);
+        leftCol.addEventListener('mouseleave', () => collapseModalGallery(false));
+    }
+
+    collapseModalGallery(true);
+
+    const rawImages = Array.isArray(productObj?.images) && productObj.images.length > 0
+        ? productObj.images
+        : [productObj?.img || fallbackImg];
+
+    modalGalleryImages = [...new Set(rawImages.filter(Boolean))];
+    modalGalleryIndex = 0;
+
+    updateModalGalleryView();
+    startModalGalleryAutoplay();
+}
+
+function renderColorOptionsInPurchaseModal(productObj) {
+    const materialContainer = document.getElementById('material-options');
+    if (!materialContainer) return;
+
+    const optionsList = materialContainer.querySelector('.space-y-4');
+    const heading = materialContainer.querySelector('h3');
+    if (!optionsList) return;
+
+    const productColors = Array.isArray(productObj?.colors) && productObj.colors.length > 0
+        ? productObj.colors
+        : String(productObj?.color || '').split(',').map(c => c.trim()).filter(Boolean);
+
+    if (productColors.length === 0) {
+        if (heading) heading.textContent = 'Acabado';
+        optionsList.innerHTML = `
+            <div class="modal-option active flex items-center" data-label="Lino Blanco" data-extra="0" onclick="selectOption(this, 'material')">
+                <div class="color-circle bg-gray-100 border border-gray-300"></div>
+                <div>
+                    <h4 class="font-semibold text-pool-dark">Lino Blanco</h4>
+                    <p class="text-sm text-gray-500 mt-1">Fresco, transpirable y elegante.</p>
+                </div>
+            </div>
+            <div class="modal-option flex items-center" data-label="Terciopelo Esmeralda" data-extra="800" onclick="selectOption(this, 'material')">
+                <div class="color-circle bg-emerald-800 border border-emerald-900"></div>
+                <div>
+                    <h4 class="font-semibold text-pool-dark">Terciopelo Esmeralda</h4>
+                    <p class="text-sm text-gray-500 mt-1">Toque suave y aspecto lujoso. <span class="text-pool-dark font-medium">+ $800</span></p>
+                </div>
+            </div>
+        `;
+        currentProduct.material = 'Lino Blanco';
+        currentProduct.materialExtra = 0;
+        return;
+    }
+
+    const filterColors = PoolDB.obtenerFiltros().colors || [];
+    const baseMaterialText = productObj?.material ? `Acabado en ${productObj.material}` : 'Color disponible para este mueble';
+
+    if (heading) heading.textContent = 'Color / Acabado';
+
+    optionsList.innerHTML = productColors.map((colorName, idx) => {
+        const match = filterColors.find(fc => normalizeText(fc.value) === normalizeText(colorName));
+        const hex = match?.hex || '#9CA3AF';
+        const displayLabel = productObj?.material ? `${productObj.material} - ${colorName}` : colorName;
+
+        return `
+            <div class="modal-option ${idx === 0 ? 'active' : ''} flex items-center"
+                 data-label="${escapeHTML(displayLabel)}"
+                 data-extra="0"
+                 onclick="selectOption(this, 'material')">
+                <div class="color-circle border border-gray-300" style="background-color: ${escapeHTML(hex)};"></div>
+                <div>
+                    <h4 class="font-semibold text-pool-dark">${escapeHTML(colorName)}</h4>
+                    <p class="text-sm text-gray-500 mt-1">${escapeHTML(baseMaterialText)} • Incluido</p>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    const firstColor = productColors[0];
+    currentProduct.material = productObj?.material ? `${productObj.material} - ${firstColor}` : firstColor;
+    currentProduct.materialExtra = 0;
+}
 
 function renderCustomSectionsInPurchaseModal(productObj) {
     const materialContainer = document.getElementById('material-options');
@@ -865,14 +1678,13 @@ function openPurchaseModal(imgSrc, title, price) {
     };
 
     resetModalOptions('#size-options');
-    resetModalOptions('#material-options');
+    renderColorOptionsInPurchaseModal(productObj);
     renderCustomSectionsInPurchaseModal(productObj);
+    setupPurchaseModalGallery(productObj, imgSrc);
 
-    const imgEl = document.getElementById('modal-image');
     const titleEl = document.getElementById('modal-title');
     const priceEl = document.getElementById('modal-price');
 
-    if (imgEl) imgEl.src = currentProduct.img;
     if (titleEl) titleEl.innerText = currentProduct.title;
     if (priceEl) priceEl.innerText = `Desde ${formatMXN(currentProduct.basePrice)}`;
 
@@ -895,6 +1707,9 @@ function resetModalOptions(selector) {
 }
 
 function closePurchaseModal() {
+    stopModalGalleryAutoplay();
+    collapseModalGallery(true);
+
     const modal = document.getElementById('purchase-modal');
     const backdrop = document.getElementById('purchase-backdrop');
     const content = document.getElementById('purchase-content');
@@ -940,11 +1755,22 @@ function getCurrentFinalPrice() {
 
 function updateModalTotal() {
     const finalPrice = getCurrentFinalPrice();
-    const advance = Math.round(finalPrice * CONFIG.ANTICIPO_PORCENTAJE);
+    const pct = getAnticipoPorcentaje();
+    const restPct = 100 - pct;
+    const advance = Math.round(finalPrice * (pct / 100));
     const totalEl = document.getElementById('modal-total');
     const advanceEl = document.getElementById('modal-advance');
+
     if (totalEl) totalEl.innerText = `Total: ${formatMXN(finalPrice)}`;
-    if (advanceEl) advanceEl.innerText = `Anticipo 80%: ${formatMXN(advance)} (20% contra entrega)`;
+    if (advanceEl) {
+        if (pct >= 100) {
+            advanceEl.classList.add('hidden');
+            advanceEl.innerText = '';
+        } else {
+            advanceEl.classList.remove('hidden');
+            advanceEl.innerText = `Anticipo ${pct}%: ${formatMXN(advance)} (${restPct}% contra entrega)`;
+        }
+    }
 }
 
 function confirmAddToCart() {
@@ -990,9 +1816,17 @@ function buyNow() {
    7. PÁGINA DE INICIO DINÁMICA Y EDITOR VISUAL (INDEX.HTML)
    ========================================================================== */
 let carouselAutoScrollInterval = null;
-let homePickerTarget = null; // { type: 'heroSlot1' | 'heroSlot4' | 'carouselSwap' | 'carouselAdd', index?: number }
-let homeBannerTarget = null; // 'heroSlot2' | 'heroSlot3'
+let homePickerTarget = null;
+let homeBannerTarget = null;
 let homeBannerUploadedImg = '';
+
+const HOME_BANNER_ROUTES = [
+    { label: 'Catálogo de productos (producto.html)', value: 'producto.html' },
+    { label: 'Contáctanos (contacto.html)', value: 'contacto.html' },
+    { label: 'Ayuda / Taller (ayuda.html)', value: 'ayuda.html' },
+    { label: 'Políticas de pago (ayuda.html#politica-80-20)', value: 'ayuda.html#politica-80-20' },
+    { label: 'Crear cuenta (registro.html)', value: 'registro.html' }
+];
 
 function getPencilIconSVG() {
     return `
@@ -1021,7 +1855,7 @@ function renderHomeEditToolbar() {
     toolbar.innerHTML = `
         <div class="text-center sm:text-left">
             <p class="text-[11px] font-bold uppercase tracking-widest text-pool-cafe">Modo edición de inicio</p>
-            <p class="text-xs text-gray-500 mt-0.5">Usa el ícono de lápiz para cambiar productos o textos, y "+" / "-" en el carrusel (mínimo 6, máximo 10).</p>
+            <p class="text-xs text-gray-500 mt-0.5">Usa el ícono de lápiz para cambiar productos, textos o enlaces, y "+" / "-" en el carrusel (mínimo 6, máximo 10).</p>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-2.5">
             <button type="button" onclick="restoreHomeOriginal()" class="px-4 py-2 rounded-full border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-100 transition cursor-pointer">
@@ -1046,6 +1880,8 @@ function renderHomePage() {
     const editMode = isHomeEditMode();
     const config = PoolDB.obtenerInicio();
     const products = PoolDB.obtenerProductos();
+    const pct = getAnticipoPorcentaje();
+    const restPct = 100 - pct;
 
     renderHomeEditToolbar();
 
@@ -1060,6 +1896,14 @@ function renderHomePage() {
     const s2 = config.heroSlot2;
     const s3 = config.heroSlot3;
 
+    // Si el cuadro 3 conserva el texto por defecto, lo adaptamos a la política actual
+    let slot3Subtitle = s3.subtitle;
+    if (s3.subtitle === INICIO_INICIAL.heroSlot3.subtitle) {
+        slot3Subtitle = pct >= 100
+            ? 'Pago seguro y directo. Liquida el 100% al confirmar tu pedido y nosotros nos encargamos de fabricarlo a medida y llevarlo hasta tu hogar.'
+            : `Trabajamos bajo un modelo ${pct}/${restPct}. Asegura tu pedido con el ${pct}% de anticipo y liquida el ${restPct}% restante el día que lo recibes en tu hogar.`;
+    }
+
     const p1Price = Number(p1.price).toLocaleString('es-MX');
     const p1SafeName = String(p1.name).replace(/'/g, "\\'");
     const p4Price = Number(p4.price).toLocaleString('es-MX');
@@ -1067,6 +1911,11 @@ function renderHomePage() {
 
     const slot2HasImg = Boolean(s2.img && s2.img.trim() !== '');
     const slot3HasImg = Boolean(s3.img && s3.img.trim() !== '');
+
+    const s2Href = (s2.btnHref && s2.btnHref.trim()) ? s2.btnHref.trim() : 'ayuda.html';
+    const s3Href = (s3.btnHref && s3.btnHref.trim()) ? s3.btnHref.trim() : 'ayuda.html#politica-80-20';
+    const s2TargetAttr = /^https?:\/\//i.test(s2Href) ? ' target="_blank" rel="noopener noreferrer"' : '';
+    const s3TargetAttr = /^https?:\/\//i.test(s3Href) ? ' target="_blank" rel="noopener noreferrer"' : '';
 
     heroGrid.innerHTML = `
         <!-- CUADRO 1: Producto destacado (arriba izquierda) -->
@@ -1084,18 +1933,18 @@ function renderHomePage() {
 
         <!-- CUADRO 2: Banner editable (arriba derecha) -->
         <div class="relative bg-gray-900 text-white h-[500px] md:h-[550px] rounded-[2rem] overflow-hidden flex flex-col justify-start items-center text-center pt-14 px-6 hover:shadow-lg transition duration-500 group">
-            ${editMode ? `<button type="button" onclick="event.stopPropagation(); openHomeBannerEditor('heroSlot2')" class="admin-edit-badge" title="Editar texto e imagen">${getPencilIconSVG()}</button>` : ''}
+            ${editMode ? `<button type="button" onclick="event.stopPropagation(); openHomeBannerEditor('heroSlot2')" class="admin-edit-badge" title="Editar texto, botón e imagen">${getPencilIconSVG()}</button>` : ''}
             ${slot2HasImg ? `<img src="${s2.img}" alt="${escapeHTML(s2.title)}" class="absolute inset-0 w-full h-full object-cover opacity-60 transform transition duration-500 group-hover:scale-105">` : ''}
             <div class="relative z-10">
                 <h2 class="text-3xl md:text-4xl font-semibold mb-2 tracking-tight">${escapeHTML(s2.title)}</h2>
                 <p class="text-base text-gray-200 mb-6 font-light max-w-md">${escapeHTML(s2.subtitle)}</p>
-                <a href="ayuda.html" class="inline-block bg-white text-black px-5 py-2 rounded-full text-sm font-medium hover:bg-gray-200 transition">${escapeHTML(s2.btnText || 'Conoce el taller')}</a>
+                <a href="${escapeHTML(s2Href)}"${s2TargetAttr} class="inline-block bg-white text-black px-5 py-2 rounded-full text-sm font-medium hover:bg-gray-200 transition">${escapeHTML(s2.btnText || 'Conoce el taller')}</a>
             </div>
         </div>
 
         <!-- CUADRO 3: Banner editable con fondo opcional (abajo izquierda) -->
         <div class="relative ${slot3HasImg ? 'bg-gray-900 text-white' : 'bg-white border border-gray-200 text-pool-dark'} h-[500px] md:h-[550px] rounded-[2rem] overflow-hidden flex flex-col justify-center items-center text-center px-10 hover:shadow-lg transition duration-500 group">
-            ${editMode ? `<button type="button" onclick="event.stopPropagation(); openHomeBannerEditor('heroSlot3')" class="admin-edit-badge" title="Editar texto e imagen de fondo">${getPencilIconSVG()}</button>` : ''}
+            ${editMode ? `<button type="button" onclick="event.stopPropagation(); openHomeBannerEditor('heroSlot3')" class="admin-edit-badge" title="Editar texto, botón e imagen de fondo">${getPencilIconSVG()}</button>` : ''}
             ${slot3HasImg ? `<img src="${s3.img}" alt="${escapeHTML(s3.title)}" class="absolute inset-0 w-full h-full object-cover opacity-55 transform transition duration-500 group-hover:scale-105">` : ''}
             <div class="relative z-10 flex flex-col items-center">
                 ${!slot3HasImg ? `
@@ -1104,8 +1953,8 @@ function renderHomePage() {
                     </div>
                 ` : ''}
                 <h2 class="text-3xl md:text-4xl font-semibold mb-3 tracking-tight">${escapeHTML(s3.title)}</h2>
-                <p class="text-base ${slot3HasImg ? 'text-gray-200' : 'text-gray-500'} mb-8 max-w-md font-light">${escapeHTML(s3.subtitle)}</p>
-                <a href="ayuda.html" class="${slot3HasImg ? 'bg-white text-black hover:bg-gray-200' : 'bg-pool-cafe text-white hover:opacity-90'} px-6 py-2.5 rounded-full text-sm font-medium transition">${escapeHTML(s3.btnText || 'Ver políticas de pago')}</a>
+                <p class="text-base ${slot3HasImg ? 'text-gray-200' : 'text-gray-500'} mb-8 max-w-md font-light">${escapeHTML(slot3Subtitle)}</p>
+                <a href="${escapeHTML(s3Href)}"${s3TargetAttr} class="${slot3HasImg ? 'bg-white text-black hover:bg-gray-200' : 'bg-pool-cafe text-white hover:opacity-90'} px-6 py-2.5 rounded-full text-sm font-medium transition">${escapeHTML(s3.btnText || 'Ver políticas de pago')}</a>
             </div>
         </div>
 
@@ -1175,7 +2024,6 @@ function renderHomePage() {
         `;
     }).join('');
 
-    // Tarjeta vacía "+" al final del carrusel (hasta máximo 10)
     if (editMode && canAddToCarousel) {
         carouselHTML += `
             <button type="button"
@@ -1298,9 +2146,14 @@ function selectHomeProduct(productId) {
 function ensureHomeBannerEditModal() {
     if (document.getElementById('home-banner-edit-modal')) return;
 
+    const routeOptionsHTML = [
+        ...HOME_BANNER_ROUTES.map(r => `<option value="${escapeHTML(r.value)}">${escapeHTML(r.label)}</option>`),
+        `<option value="__custom__">Enlace personalizado (URL...)</option>`
+    ].join('');
+
     const modalHTML = `
         <div id="home-banner-edit-modal" class="hidden fixed inset-0 z-[130] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-            <div class="bg-white/95 backdrop-blur-2xl border border-white/60 rounded-[2rem] shadow-2xl max-w-md w-full p-6 md:p-8 text-left">
+            <div class="bg-white/95 backdrop-blur-2xl border border-white/60 rounded-[2rem] shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto no-scrollbar p-6 md:p-8 text-left">
                 <div class="flex items-center justify-between mb-5">
                     <h3 class="text-lg font-semibold text-pool-dark">Editar cuadro</h3>
                     <button type="button" onclick="closeHomeBannerEditor()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition cursor-pointer">✕</button>
@@ -1320,6 +2173,14 @@ function ensureHomeBannerEditModal() {
                     <div>
                         <label class="block text-xs font-semibold text-pool-dark mb-1.5">Texto del botón</label>
                         <input type="text" id="home-banner-btn" required class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe">
+                    </div>
+
+                    <div>
+                        <label for="home-banner-href" class="block text-xs font-semibold text-pool-dark mb-1.5">Destino del botón</label>
+                        <select id="home-banner-href" onchange="toggleHomeBannerCustomHref(this.value)" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe cursor-pointer">
+                            ${routeOptionsHTML}
+                        </select>
+                        <input type="text" id="home-banner-href-custom" placeholder="Ej. https://instagram.com/... o producto.html?q=sofa" class="hidden mt-2.5 w-full bg-white border border-pool-cafe/50 rounded-2xl px-4 py-2.5 text-xs outline-none focus:border-pool-cafe">
                     </div>
 
                     <div>
@@ -1346,6 +2207,20 @@ function ensureHomeBannerEditModal() {
     document.body.insertAdjacentHTML('beforeend', modalHTML);
 }
 
+function toggleHomeBannerCustomHref(selectedVal) {
+    const customInput = document.getElementById('home-banner-href-custom');
+    if (!customInput) return;
+    if (selectedVal === '__custom__') {
+        customInput.classList.remove('hidden');
+        customInput.required = true;
+        customInput.focus();
+    } else {
+        customInput.classList.add('hidden');
+        customInput.required = false;
+        customInput.value = '';
+    }
+}
+
 function openHomeBannerEditor(slotKey) {
     ensureHomeBannerEditModal();
     homeBannerTarget = slotKey;
@@ -1361,6 +2236,26 @@ function openHomeBannerEditor(slotKey) {
     document.getElementById('home-banner-file').value = '';
     if (data.img && data.img.startsWith('data:')) {
         homeBannerUploadedImg = data.img;
+    }
+
+    const defaultHref = slotKey === 'heroSlot3' ? 'ayuda.html#politica-80-20' : 'ayuda.html';
+    const currentHref = (data.btnHref && data.btnHref.trim()) ? data.btnHref.trim() : defaultHref;
+    const hrefSelect = document.getElementById('home-banner-href');
+    const customInput = document.getElementById('home-banner-href-custom');
+    const isPreset = HOME_BANNER_ROUTES.some(r => r.value === currentHref);
+
+    if (hrefSelect && customInput) {
+        if (isPreset) {
+            hrefSelect.value = currentHref;
+            customInput.classList.add('hidden');
+            customInput.required = false;
+            customInput.value = '';
+        } else {
+            hrefSelect.value = '__custom__';
+            customInput.classList.remove('hidden');
+            customInput.required = true;
+            customInput.value = currentHref;
+        }
     }
 
     document.getElementById('home-banner-edit-modal')?.classList.remove('hidden');
@@ -1409,11 +2304,15 @@ function saveHomeBannerEditor(e) {
 
     const config = PoolDB.obtenerInicio();
     const urlVal = document.getElementById('home-banner-url').value.trim();
+    const hrefSelectVal = document.getElementById('home-banner-href').value;
+    const customHrefVal = document.getElementById('home-banner-href-custom').value.trim();
+    const finalHref = hrefSelectVal === '__custom__' ? (customHrefVal || 'ayuda.html') : hrefSelectVal;
 
     config[homeBannerTarget] = {
         title: document.getElementById('home-banner-title').value.trim(),
         subtitle: document.getElementById('home-banner-subtitle').value.trim(),
         btnText: document.getElementById('home-banner-btn').value.trim(),
+        btnHref: finalHref,
         img: homeBannerUploadedImg || urlVal || ''
     };
 
@@ -1431,7 +2330,7 @@ function initCarousel() {
     const scrollAmount = 344;
 
     function startAutoScroll() {
-        if (isHomeEditMode()) return; // En modo edición no se mueve solo
+        if (isHomeEditMode()) return;
         clearInterval(carouselAutoScrollInterval);
         carouselAutoScrollInterval = setInterval(() => {
             if (carousel.scrollLeft + carousel.clientWidth >= carousel.scrollWidth - 5) {
@@ -1475,6 +2374,13 @@ function initCarousel() {
 let productIdToDelete = null;
 let newProductImages = [];
 let activeNewProductImgIndex = 0;
+
+let newProductSelectedCategories = [];
+let newProductTempCategories = [];
+let newProductSelectedMaterials = [];
+let newProductTempMaterials = [];
+let newProductSelectedColors = [];
+let newProductTempColors = [];
 
 function ensureDeleteModal() {
     if (document.getElementById('delete-confirm-modal')) return;
@@ -1549,24 +2455,308 @@ function renderAddProductCard() {
     `;
 }
 
+function formatAvailabilityLabel(item) {
+    const pct = getAnticipoPorcentaje();
+    const restPct = 100 - pct;
+    if (normalizeText(item.value) === 'sobre pedido' && normalizeText(item.label).includes('plan')) {
+        return pct >= 100 ? 'Sobre pedido' : `Sobre pedido (Plan ${pct}/${restPct})`;
+    }
+    return item.label;
+}
+
 function syncAddModalSelects() {
     const filtros = PoolDB.obtenerFiltros();
 
-    const fillSelect = (selectId, items) => {
-        const el = document.getElementById(selectId);
-        if (!el) return;
-        const optsHTML = [
+    const availEl = document.getElementById('new-prod-availability');
+    if (availEl) {
+        availEl.innerHTML = [
             `<option value="">Sin especificar (no mostrar)</option>`,
-            ...items.map((item, idx) => `<option value="${escapeHTML(item.value)}" ${idx === 0 ? 'selected' : ''}>${escapeHTML(item.label)}</option>`),
+            ...filtros.availabilities.map((item, idx) => {
+                const displayLabel = formatAvailabilityLabel(item);
+                return `<option value="${escapeHTML(item.value)}" ${idx === 0 ? 'selected' : ''}>${escapeHTML(displayLabel)}</option>`;
+            }),
             `<option value="__otro__">Otro (especificar...)</option>`
         ].join('');
-        el.innerHTML = optsHTML;
-    };
+    }
 
-    fillSelect('new-prod-category', filtros.categories);
-    fillSelect('new-prod-material', filtros.materials);
-    fillSelect('new-prod-color', filtros.colors);
-    fillSelect('new-prod-availability', filtros.availabilities);
+    renderNewProductChipPicker('categories');
+    renderNewProductChipPicker('materials');
+    renderNewProductColorPicker();
+}
+
+/* --- SELECTOR MÚLTIPLE DE CATEGORÍAS Y MATERIALES (CON "+" INTEGRADO) --- */
+function getChipState(type) {
+    if (type === 'categories') {
+        return {
+            base: PoolDB.obtenerFiltros().categories || [],
+            selected: newProductSelectedCategories,
+            temp: newProductTempCategories,
+            containerId: 'new-prod-categories-picker',
+            summaryId: 'new-prod-categories-summary',
+            formId: 'new-prod-add-category-form',
+            inputId: 'new-prod-category-name',
+            emptyMsg: 'Sin categorías seleccionadas (toca para elegir una o varias).'
+        };
+    }
+    return {
+        base: PoolDB.obtenerFiltros().materials || [],
+        selected: newProductSelectedMaterials,
+        temp: newProductTempMaterials,
+        containerId: 'new-prod-materials-picker',
+        summaryId: 'new-prod-materials-summary',
+        formId: 'new-prod-add-material-form',
+        inputId: 'new-prod-material-name',
+        emptyMsg: 'Sin materiales seleccionados (toca para elegir uno o varios).'
+    };
+}
+
+function renderNewProductChipPicker(type) {
+    const state = getChipState(type);
+    const container = document.getElementById(state.containerId);
+    const summaryEl = document.getElementById(state.summaryId);
+    if (!container) return;
+
+    const combined = [...state.base];
+    state.temp.forEach(item => {
+        if (!combined.some(b => normalizeText(b.value) === normalizeText(item.value))) {
+            combined.push({ ...item, isTemp: true });
+        }
+    });
+
+    const chipsHTML = combined.map(item => {
+        const isSelected = state.selected.some(sel => normalizeText(sel) === normalizeText(item.value));
+        const safeVal = String(item.value).replace(/'/g, "\\'");
+        const pillClasses = isSelected
+            ? 'bg-pool-cafe text-white border-pool-cafe shadow-sm'
+            : 'bg-white text-pool-dark border-gray-200 hover:border-pool-cafe/60';
+
+        const removeBtn = (isSelected || item.isTemp) ? `
+            <span onclick="event.stopPropagation(); removeOrUnselectNewProductChip('${type}', '${safeVal}')"
+                  title="Quitar"
+                  class="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full ${isSelected ? 'bg-white/25 hover:bg-red-500 text-white' : 'bg-gray-200 hover:bg-red-500 hover:text-white text-gray-600'} text-[9px] font-bold transition cursor-pointer">
+                ✕
+            </span>
+        ` : '';
+
+        return `
+            <button type="button"
+                    onclick="toggleNewProductChip('${type}', '${safeVal}')"
+                    class="inline-flex items-center px-3 py-1.5 rounded-full border text-xs font-medium transition cursor-pointer ${pillClasses}">
+                <span>${escapeHTML(item.label)}</span>
+                ${removeBtn}
+            </button>
+        `;
+    }).join('');
+
+    const addBtnHTML = `
+        <button type="button"
+                onclick="toggleNewProductChipForm('${type}')"
+                title="Crear nueva opción"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border-2 border-dashed border-gray-300 hover:border-pool-cafe text-gray-500 hover:text-pool-cafe text-xs font-semibold transition cursor-pointer bg-white/70">
+            <span>+</span>
+            <span>Nuevo</span>
+        </button>
+    `;
+
+    container.innerHTML = chipsHTML + addBtnHTML;
+
+    if (summaryEl) {
+        if (state.selected.length === 0) {
+            summaryEl.textContent = state.emptyMsg;
+            summaryEl.className = 'text-[11px] text-gray-400 mt-2';
+        } else {
+            summaryEl.textContent = `Seleccionados: ${state.selected.join(', ')}`;
+            summaryEl.className = 'text-[11px] font-medium text-pool-cafe mt-2';
+        }
+    }
+}
+
+function toggleNewProductChip(type, val) {
+    const norm = normalizeText(val);
+    if (type === 'categories') {
+        if (newProductSelectedCategories.some(v => normalizeText(v) === norm)) {
+            newProductSelectedCategories = newProductSelectedCategories.filter(v => normalizeText(v) !== norm);
+        } else {
+            newProductSelectedCategories.push(val);
+        }
+    } else {
+        if (newProductSelectedMaterials.some(v => normalizeText(v) === norm)) {
+            newProductSelectedMaterials = newProductSelectedMaterials.filter(v => normalizeText(v) !== norm);
+        } else {
+            newProductSelectedMaterials.push(val);
+        }
+    }
+    renderNewProductChipPicker(type);
+}
+
+function removeOrUnselectNewProductChip(type, val) {
+    const norm = normalizeText(val);
+    if (type === 'categories') {
+        newProductSelectedCategories = newProductSelectedCategories.filter(v => normalizeText(v) !== norm);
+        newProductTempCategories = newProductTempCategories.filter(v => normalizeText(v.value) !== norm);
+    } else {
+        newProductSelectedMaterials = newProductSelectedMaterials.filter(v => normalizeText(v) !== norm);
+        newProductTempMaterials = newProductTempMaterials.filter(v => normalizeText(v.value) !== norm);
+    }
+    renderNewProductChipPicker(type);
+}
+
+function toggleNewProductChipForm(type) {
+    const state = getChipState(type);
+    const formEl = document.getElementById(state.formId);
+    if (!formEl) return;
+    formEl.classList.toggle('hidden');
+    if (!formEl.classList.contains('hidden')) {
+        document.getElementById(state.inputId)?.focus();
+    }
+}
+
+function addNewProductTempChip(type) {
+    const state = getChipState(type);
+    const inputEl = document.getElementById(state.inputId);
+    if (!inputEl) return;
+
+    const label = inputEl.value.trim();
+    if (!label) {
+        inputEl.focus();
+        return;
+    }
+
+    const norm = normalizeText(label);
+    const existsInBase = state.base.some(b => normalizeText(b.value) === norm);
+    const existsInTemp = state.temp.some(t => normalizeText(t.value) === norm);
+
+    if (!existsInBase && !existsInTemp) {
+        state.temp.push({ label, value: label });
+    }
+    if (!state.selected.some(s => normalizeText(s) === norm)) {
+        state.selected.push(label);
+    }
+
+    inputEl.value = '';
+    document.getElementById(state.formId)?.classList.add('hidden');
+    renderNewProductChipPicker(type);
+}
+
+/* --- SELECTOR MÚLTIPLE DE COLORES (CON "+" INTEGRADO) --- */
+function getAllAvailableColorsForModal() {
+    const baseColors = PoolDB.obtenerFiltros().colors || [];
+    const combined = [...baseColors];
+    newProductTempColors.forEach(tc => {
+        if (!combined.some(c => normalizeText(c.value) === normalizeText(tc.value))) {
+            combined.push({ ...tc, isTemp: true });
+        }
+    });
+    return combined;
+}
+
+function renderNewProductColorPicker() {
+    const container = document.getElementById('new-prod-colors-picker');
+    const summaryEl = document.getElementById('new-prod-colors-summary');
+    if (!container) return;
+
+    const allColors = getAllAvailableColorsForModal();
+
+    const swatchesHTML = allColors.map(c => {
+        const isSelected = newProductSelectedColors.some(sel => normalizeText(sel) === normalizeText(c.value));
+        const ringClass = isSelected ? 'ring-2 ring-offset-2 ring-pool-cafe scale-110' : 'opacity-80 hover:opacity-100';
+        const safeVal = String(c.value).replace(/'/g, "\\'");
+
+        const removeBadge = (isSelected || c.isTemp) ? `
+            <button type="button"
+                    onclick="event.stopPropagation(); removeOrUnselectNewProductColor('${safeVal}')"
+                    title="${c.isTemp ? 'Quitar color nuevo' : 'Quitar de este mueble'}"
+                    class="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-gray-500/90 hover:bg-red-600 text-white text-[9px] leading-none font-bold flex items-center justify-center shadow cursor-pointer transition">
+                ✕
+            </button>
+        ` : '';
+
+        return `
+            <div class="relative inline-flex">
+                <button type="button"
+                        onclick="toggleNewProductColor('${safeVal}')"
+                        style="background-color: ${escapeHTML(c.hex)};"
+                        class="w-8 h-8 rounded-full border border-gray-300 shadow-inner transition hover:scale-110 cursor-pointer ${ringClass}"
+                        title="${escapeHTML(c.label)}"></button>
+                ${removeBadge}
+            </div>
+        `;
+    }).join('');
+
+    const addBtnHTML = `
+        <button type="button"
+                onclick="toggleNewProductColorForm()"
+                title="Crear nuevo color"
+                class="w-8 h-8 rounded-full border-2 border-dashed border-gray-300 hover:border-pool-cafe text-gray-500 hover:text-pool-cafe flex items-center justify-center text-sm font-bold transition cursor-pointer bg-white/70">
+            +
+        </button>
+    `;
+
+    container.innerHTML = swatchesHTML + addBtnHTML;
+
+    if (summaryEl) {
+        if (newProductSelectedColors.length === 0) {
+            summaryEl.textContent = 'Sin colores seleccionados (toca los círculos para elegir uno o varios).';
+            summaryEl.className = 'text-[11px] text-gray-400 mt-2';
+        } else {
+            summaryEl.textContent = `Seleccionados: ${newProductSelectedColors.join(', ')}`;
+            summaryEl.className = 'text-[11px] font-medium text-pool-cafe mt-2';
+        }
+    }
+}
+
+function toggleNewProductColor(colorValue) {
+    const norm = normalizeText(colorValue);
+    const exists = newProductSelectedColors.some(c => normalizeText(c) === norm);
+    if (exists) {
+        newProductSelectedColors = newProductSelectedColors.filter(c => normalizeText(c) !== norm);
+    } else {
+        newProductSelectedColors.push(colorValue);
+    }
+    renderNewProductColorPicker();
+}
+
+function removeOrUnselectNewProductColor(colorValue) {
+    const norm = normalizeText(colorValue);
+    newProductSelectedColors = newProductSelectedColors.filter(c => normalizeText(c) !== norm);
+    newProductTempColors = newProductTempColors.filter(c => normalizeText(c.value) !== norm);
+    renderNewProductColorPicker();
+}
+
+function toggleNewProductColorForm() {
+    const formEl = document.getElementById('new-prod-add-color-form');
+    if (!formEl) return;
+    formEl.classList.toggle('hidden');
+    if (!formEl.classList.contains('hidden')) {
+        document.getElementById('new-prod-color-name')?.focus();
+    }
+}
+
+function addNewProductTempColor() {
+    const nameInput = document.getElementById('new-prod-color-name');
+    const hexInput = document.getElementById('new-prod-color-hex');
+    if (!nameInput || !hexInput) return;
+
+    const label = nameInput.value.trim();
+    const hex = hexInput.value || '#3E2723';
+    if (!label) {
+        nameInput.focus();
+        return;
+    }
+
+    const norm = normalizeText(label);
+    const allColors = getAllAvailableColorsForModal();
+    if (!allColors.some(c => normalizeText(c.value) === norm)) {
+        newProductTempColors.push({ label, value: label, hex });
+    }
+
+    if (!newProductSelectedColors.some(c => normalizeText(c) === norm)) {
+        newProductSelectedColors.push(label);
+    }
+
+    nameInput.value = '';
+    document.getElementById('new-prod-add-color-form')?.classList.add('hidden');
+    renderNewProductColorPicker();
 }
 
 function ensureAddProductModal() {
@@ -1644,32 +2834,70 @@ function ensureAddProductModal() {
                             </div>
                         </div>
 
-                        <!-- Categoría -->
-                        <div>
-                            <label for="new-prod-category" class="block text-xs font-semibold text-pool-dark mb-1.5">Categoría</label>
-                            <select id="new-prod-category" onchange="toggleOtherInput(this, 'new-prod-category-other')" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:bg-white focus:border-pool-cafe transition cursor-pointer"></select>
-                            <input type="text" id="new-prod-category-other" placeholder="Escribe la nueva categoría..." class="hidden mt-2.5 w-full bg-white border border-pool-cafe/50 rounded-2xl px-4 py-2.5 text-sm outline-none focus:border-pool-cafe transition">
-                        </div>
+                        <!-- Categorías múltiples + creador -->
+                        <div class="bg-[#F5F5F7]/65 border border-gray-200/80 rounded-2xl p-4">
+                            <label class="block text-xs font-semibold text-pool-dark mb-2.5">Categorías</label>
+                            <div id="new-prod-categories-picker" class="flex flex-wrap items-center gap-2"></div>
+                            <p id="new-prod-categories-summary" class="text-[11px] text-gray-400 mt-2"></p>
 
-                        <!-- Material -->
-                        <div>
-                            <label for="new-prod-material" class="block text-xs font-semibold text-pool-dark mb-1.5">Material</label>
-                            <select id="new-prod-material" onchange="toggleOtherInput(this, 'new-prod-material-other')" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:bg-white focus:border-pool-cafe transition cursor-pointer"></select>
-                            <input type="text" id="new-prod-material-other" placeholder="Escribe el nuevo material..." class="hidden mt-2.5 w-full bg-white border border-pool-cafe/50 rounded-2xl px-4 py-2.5 text-sm outline-none focus:border-pool-cafe transition">
-                        </div>
-
-                        <!-- Color y Disponibilidad -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label for="new-prod-color" class="block text-xs font-semibold text-pool-dark mb-1.5">Color principal</label>
-                                <select id="new-prod-color" onchange="toggleOtherInput(this, 'new-prod-color-other')" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:bg-white focus:border-pool-cafe transition cursor-pointer"></select>
-                                <input type="text" id="new-prod-color-other" placeholder="Escribe el color..." class="hidden mt-2.5 w-full bg-white border border-pool-cafe/50 rounded-2xl px-4 py-2.5 text-sm outline-none focus:border-pool-cafe transition">
+                            <div id="new-prod-add-category-form" class="hidden mt-3 p-3 bg-white border border-gray-200 rounded-2xl space-y-2">
+                                <input type="text" id="new-prod-category-name" placeholder="Nueva categoría (ej. Comedores)" onkeydown="if(event.key==='Enter'){event.preventDefault();addNewProductTempChip('categories');}" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-xl px-3 py-2 text-xs outline-none focus:bg-white focus:border-pool-cafe">
+                                <div class="flex gap-2">
+                                    <button type="button" onclick="toggleNewProductChipForm('categories')" class="flex-1 py-1.5 rounded-full border border-gray-300 text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition cursor-pointer">
+                                        Cancelar
+                                    </button>
+                                    <button type="button" onclick="addNewProductTempChip('categories')" class="flex-1 bg-pool-cafe text-white text-[11px] font-semibold py-1.5 rounded-full hover:opacity-90 transition cursor-pointer">
+                                        Agregar categoría
+                                    </button>
+                                </div>
                             </div>
+                        </div>
 
-                            <div>
-                                <label for="new-prod-availability" class="block text-xs font-semibold text-pool-dark mb-1.5">Disponibilidad</label>
-                                <select id="new-prod-availability" onchange="toggleOtherInput(this, 'new-prod-availability-other')" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:bg-white focus:border-pool-cafe transition cursor-pointer"></select>
-                                <input type="text" id="new-prod-availability-other" placeholder="Ej. 10 días hábiles..." class="hidden mt-2.5 w-full bg-white border border-pool-cafe/50 rounded-2xl px-4 py-2.5 text-sm outline-none focus:border-pool-cafe transition">
+                        <!-- Materiales múltiples + creador -->
+                        <div class="bg-[#F5F5F7]/65 border border-gray-200/80 rounded-2xl p-4">
+                            <label class="block text-xs font-semibold text-pool-dark mb-2.5">Materiales</label>
+                            <div id="new-prod-materials-picker" class="flex flex-wrap items-center gap-2"></div>
+                            <p id="new-prod-materials-summary" class="text-[11px] text-gray-400 mt-2"></p>
+
+                            <div id="new-prod-add-material-form" class="hidden mt-3 p-3 bg-white border border-gray-200 rounded-2xl space-y-2">
+                                <input type="text" id="new-prod-material-name" placeholder="Nuevo material (ej. Nogal)" onkeydown="if(event.key==='Enter'){event.preventDefault();addNewProductTempChip('materials');}" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-xl px-3 py-2 text-xs outline-none focus:bg-white focus:border-pool-cafe">
+                                <div class="flex gap-2">
+                                    <button type="button" onclick="toggleNewProductChipForm('materials')" class="flex-1 py-1.5 rounded-full border border-gray-300 text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition cursor-pointer">
+                                        Cancelar
+                                    </button>
+                                    <button type="button" onclick="addNewProductTempChip('materials')" class="flex-1 bg-pool-cafe text-white text-[11px] font-semibold py-1.5 rounded-full hover:opacity-90 transition cursor-pointer">
+                                        Agregar material
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Disponibilidad -->
+                        <div>
+                            <label for="new-prod-availability" class="block text-xs font-semibold text-pool-dark mb-1.5">Disponibilidad</label>
+                            <select id="new-prod-availability" onchange="toggleOtherInput(this, 'new-prod-availability-other')" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:bg-white focus:border-pool-cafe transition cursor-pointer"></select>
+                            <input type="text" id="new-prod-availability-other" placeholder="Ej. 10 días hábiles..." class="hidden mt-2.5 w-full bg-white border border-pool-cafe/50 rounded-2xl px-4 py-2.5 text-sm outline-none focus:border-pool-cafe transition">
+                        </div>
+
+                        <!-- Colores múltiples + creador -->
+                        <div class="bg-[#F5F5F7]/65 border border-gray-200/80 rounded-2xl p-4">
+                            <label class="block text-xs font-semibold text-pool-dark mb-2.5">Colores disponibles</label>
+                            <div id="new-prod-colors-picker" class="flex flex-wrap items-center gap-3"></div>
+                            <p id="new-prod-colors-summary" class="text-[11px] text-gray-400 mt-2"></p>
+
+                            <div id="new-prod-add-color-form" class="hidden mt-3 p-3 bg-white border border-gray-200 rounded-2xl space-y-2.5">
+                                <div class="flex items-center gap-2">
+                                    <input type="color" id="new-prod-color-hex" value="#C27D52" title="Elige el tono" class="w-9 h-9 rounded-full border border-gray-300 cursor-pointer bg-transparent p-0.5 flex-shrink-0">
+                                    <input type="text" id="new-prod-color-name" placeholder="Nombre del color (ej. Terracota)" onkeydown="if(event.key==='Enter'){event.preventDefault();addNewProductTempColor();}" class="flex-1 min-w-0 bg-[#F5F5F7]/70 border border-gray-200 rounded-xl px-3 py-2 text-xs outline-none focus:bg-white focus:border-pool-cafe">
+                                </div>
+                                <div class="flex gap-2">
+                                    <button type="button" onclick="toggleNewProductColorForm()" class="flex-1 py-1.5 rounded-full border border-gray-300 text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition cursor-pointer">
+                                        Cancelar
+                                    </button>
+                                    <button type="button" onclick="addNewProductTempColor()" class="flex-1 bg-pool-cafe text-white text-[11px] font-semibold py-1.5 rounded-full hover:opacity-90 transition cursor-pointer">
+                                        Agregar color
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
@@ -1795,10 +3023,20 @@ function toggleOtherInput(selectEl, otherInputId) {
 
 function updateAddModalPricePreview(val) {
     const num = Number(val) || 0;
+    const pct = getAnticipoPorcentaje();
     const priceEl = document.getElementById('add-modal-price-preview');
     const advEl = document.getElementById('add-modal-advance-preview');
+
     if (priceEl) priceEl.textContent = `Precio: ${formatMXN(num)}`;
-    if (advEl) advEl.textContent = `Anticipo 80%: ${formatMXN(Math.round(num * CONFIG.ANTICIPO_PORCENTAJE))}`;
+    if (advEl) {
+        if (pct >= 100) {
+            advEl.classList.add('hidden');
+            advEl.textContent = '';
+        } else {
+            advEl.classList.remove('hidden');
+            advEl.textContent = `Anticipo ${pct}%: ${formatMXN(Math.round(num * (pct / 100)))}`;
+        }
+    }
 }
 
 function renderNewProductGallery() {
@@ -1890,9 +3128,14 @@ function addProductImageByUrl() {
 
 function openAddProductModal() {
     ensureAddProductModal();
-    syncAddModalSelects();
     newProductImages = [];
     activeNewProductImgIndex = 0;
+    newProductSelectedCategories = [];
+    newProductTempCategories = [];
+    newProductSelectedMaterials = [];
+    newProductTempMaterials = [];
+    newProductSelectedColors = [];
+    newProductTempColors = [];
 
     const form = document.getElementById('add-product-form');
     if (form) form.reset();
@@ -1900,15 +3143,18 @@ function openAddProductModal() {
     const customBuilder = document.getElementById('custom-sections-builder');
     if (customBuilder) customBuilder.innerHTML = '';
 
-    ['new-prod-category-other', 'new-prod-material-other', 'new-prod-color-other', 'new-prod-availability-other'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) {
-            el.classList.add('hidden');
-            el.required = false;
-            el.value = '';
-        }
+    ['new-prod-add-category-form', 'new-prod-add-material-form', 'new-prod-add-color-form'].forEach(id => {
+        document.getElementById(id)?.classList.add('hidden');
     });
 
+    const availOther = document.getElementById('new-prod-availability-other');
+    if (availOther) {
+        availOther.classList.add('hidden');
+        availOther.required = false;
+        availOther.value = '';
+    }
+
+    syncAddModalSelects();
     updateAddModalPricePreview(0);
     renderNewProductGallery();
 
@@ -1961,11 +3207,43 @@ function handleAddProductSubmit(e) {
     const name = document.getElementById('new-prod-name').value.trim();
     const desc = document.getElementById('new-prod-desc').value.trim();
     const price = Number(document.getElementById('new-prod-price').value) || 0;
-    const category = getSelectOrOtherValue('new-prod-category', 'new-prod-category-other');
-    const material = getSelectOrOtherValue('new-prod-material', 'new-prod-material-other');
-    const color = getSelectOrOtherValue('new-prod-color', 'new-prod-color-other');
     const availability = getSelectOrOtherValue('new-prod-availability', 'new-prod-availability-other');
     const customSections = collectCustomSectionsFromForm();
+
+    // Sincronizar nuevas categorías, materiales y colores creados con la barra de filtros
+    const filtros = PoolDB.obtenerFiltros();
+    let filtrosActualizados = false;
+
+    newProductTempCategories.forEach(tc => {
+        const selected = newProductSelectedCategories.some(s => normalizeText(s) === normalizeText(tc.value));
+        const exists = filtros.categories.some(fc => normalizeText(fc.value) === normalizeText(tc.value));
+        if (selected && !exists) {
+            filtros.categories.push({ label: tc.label, value: tc.value });
+            filtrosActualizados = true;
+        }
+    });
+
+    newProductTempMaterials.forEach(tm => {
+        const selected = newProductSelectedMaterials.some(s => normalizeText(s) === normalizeText(tm.value));
+        const exists = filtros.materials.some(fm => normalizeText(fm.value) === normalizeText(tm.value));
+        if (selected && !exists) {
+            filtros.materials.push({ label: tm.label, value: tm.value });
+            filtrosActualizados = true;
+        }
+    });
+
+    newProductTempColors.forEach(tc => {
+        const selected = newProductSelectedColors.some(s => normalizeText(s) === normalizeText(tc.value));
+        const exists = filtros.colors.some(fc => normalizeText(fc.value) === normalizeText(tc.value));
+        if (selected && !exists) {
+            filtros.colors.push({ label: tc.label, value: tc.value, hex: tc.hex });
+            filtrosActualizados = true;
+        }
+    });
+
+    if (filtrosActualizados) {
+        PoolDB.guardarFiltros(filtros);
+    }
 
     const fallbackImg = "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&q=80&w=600";
     const imagesList = newProductImages.length > 0 ? [...newProductImages] : [fallbackImg];
@@ -1978,15 +3256,19 @@ function handleAddProductSubmit(e) {
         name,
         desc,
         price,
-        category,
-        material,
-        color,
+        category: newProductSelectedCategories.join(', '),
+        categories: [...newProductSelectedCategories],
+        material: newProductSelectedMaterials.join(', '),
+        materials: [...newProductSelectedMaterials],
+        color: newProductSelectedColors.join(', '),
+        colors: [...newProductSelectedColors],
         availability,
         customSections
     });
 
     PoolDB.guardarProductos(productos);
     closeAddProductModal();
+    renderSidebarFilters();
     applyCatalogFilters();
 }
 
@@ -2025,6 +3307,7 @@ function renderSidebarFilters() {
         html += items.map((item, idx) => {
             const normVal = normalizeText(item.value);
             const isChecked = activeArray.includes(normVal);
+            const displayLabel = sectionKey === 'availabilities' ? formatAvailabilityLabel(item) : item.label;
             const deleteBtn = editMode ? `
                 <button type="button" onclick="removeFilterOption('${sectionKey}', ${idx})" title="Quitar filtro" class="w-5 h-5 rounded-full bg-gray-100 hover:bg-red-500 hover:text-white text-gray-500 text-[10px] font-bold flex items-center justify-center transition cursor-pointer flex-shrink-0">
                     ✕
@@ -2035,7 +3318,7 @@ function renderSidebarFilters() {
                 <div class="flex items-center justify-between gap-2 p-1.5 rounded-lg hover:bg-gray-50 transition">
                     <label class="flex items-center space-x-3 cursor-pointer group flex-1 min-w-0">
                         <input type="checkbox" class="w-4 h-4 accent-pool-cafe rounded border-gray-300 flex-shrink-0" ${isChecked ? 'checked' : ''} onchange="toggleFilterCheckbox('${sectionKey}', '${escapeHTML(item.value)}', this.checked)">
-                        <span class="text-sm ${isChecked ? 'font-medium text-pool-dark' : 'text-gray-500'} group-hover:text-black transition truncate">${escapeHTML(item.label)}</span>
+                        <span class="text-sm ${isChecked ? 'font-medium text-pool-dark' : 'text-gray-500'} group-hover:text-black transition truncate">${escapeHTML(displayLabel)}</span>
                     </label>
                     ${deleteBtn}
                 </div>
@@ -2399,24 +3682,39 @@ function applyCatalogFilters() {
     }
 
     const filtered = baseProducts.filter(p => {
-        const pCat = normalizeText(p.category);
-        const pMat = normalizeText(p.material);
-        const pCol = normalizeText(p.color);
+        const pCatsList = Array.isArray(p.categories) && p.categories.length > 0
+            ? p.categories.map(c => normalizeText(c))
+            : String(p.category || '').split(',').map(c => normalizeText(c.trim())).filter(Boolean);
+
+        const pMatsList = Array.isArray(p.materials) && p.materials.length > 0
+            ? p.materials.map(m => normalizeText(m))
+            : String(p.material || '').split(',').map(m => normalizeText(m.trim())).filter(Boolean);
+
+        const pColorsList = Array.isArray(p.colors) && p.colors.length > 0
+            ? p.colors.map(c => normalizeText(c))
+            : String(p.color || '').split(',').map(c => normalizeText(c.trim())).filter(Boolean);
+
         const pAvail = normalizeText(p.availability);
-        const pText = normalizeText(`${p.name} ${p.desc} ${p.category} ${p.material} ${p.color}`);
+        const pText = normalizeText(`${p.name} ${p.desc} ${pCatsList.join(' ')} ${pMatsList.join(' ')} ${pColorsList.join(' ')}`);
 
         if (catalogFilterState.categories.length > 0) {
-            const matchCat = catalogFilterState.categories.some(c => pCat.includes(c) || (c.includes(pCat) && pCat !== ''));
+            const matchCat = catalogFilterState.categories.some(c =>
+                pCatsList.some(pc => pc === c || pc.includes(c) || c.includes(pc))
+            );
             if (!matchCat) return false;
         }
 
         if (catalogFilterState.materials.length > 0) {
-            const matchMat = catalogFilterState.materials.some(m => pMat.includes(m) || (m.includes(pMat) && pMat !== ''));
+            const matchMat = catalogFilterState.materials.some(m =>
+                pMatsList.some(pm => pm === m || pm.includes(m) || m.includes(pm))
+            );
             if (!matchMat) return false;
         }
 
         if (catalogFilterState.colors.length > 0) {
-            const matchCol = catalogFilterState.colors.some(col => pCol.includes(col) || (col.includes(pCol) && pCol !== ''));
+            const matchCol = catalogFilterState.colors.some(col =>
+                pColorsList.some(pc => pc === col || pc.includes(col) || col.includes(pc))
+            );
             if (!matchCol) return false;
         }
 
@@ -2592,6 +3890,73 @@ function validarMayoriaEdad(inputFecha) {
     }
 }
 
+function initRegistroValidacionTiempoReal() {
+    const emailInput = document.getElementById('correo');
+    const passInput = document.getElementById('reg-password');
+    if (!emailInput && !passInput) return;
+
+    const emailRegex = /^[a-zA-Z0-9._%+\-]+@(gmail\.com|hotmail\.com|yahoo\.com|outlook\.com|icloud\.com)$/;
+    const passRegex = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}$/;
+
+    function actualizarEstadoCampo(input, esValido, mensajeError) {
+        let errorSpan = input.parentElement.querySelector('.error-dom-dinamico');
+        if (!errorSpan) {
+            errorSpan = document.createElement('span');
+            errorSpan.className = 'error-dom-dinamico';
+            errorSpan.style.display = 'none';
+            errorSpan.style.color = '#ff3b30';
+            errorSpan.style.fontSize = '11px';
+            errorSpan.style.fontWeight = '600';
+            errorSpan.style.marginTop = '6px';
+            errorSpan.style.marginLeft = '4px';
+            input.parentElement.appendChild(errorSpan);
+        }
+
+        if (input.value.trim() === '') {
+            input.style.borderColor = '';
+            errorSpan.style.display = 'none';
+            return;
+        }
+
+        if (!esValido) {
+            input.style.borderColor = '#ff3b30';
+            errorSpan.textContent = mensajeError;
+            errorSpan.style.display = 'block';
+        } else {
+            input.style.borderColor = '#34c759';
+            errorSpan.textContent = '';
+            errorSpan.style.display = 'none';
+        }
+    }
+
+    if (emailInput) {
+        ['keyup', 'input', 'change'].forEach(ev => {
+            emailInput.addEventListener(ev, () => {
+                const valido = emailRegex.test(emailInput.value.trim());
+                actualizarEstadoCampo(
+                    emailInput,
+                    valido,
+                    'Usa un correo válido (@gmail.com, @hotmail.com, @outlook.com, @icloud.com o @yahoo.com).'
+                );
+            });
+        });
+    }
+
+    if (passInput) {
+        ['keyup', 'input'].forEach(ev => {
+            passInput.addEventListener(ev, () => {
+                const valido = passRegex.test(passInput.value);
+                actualizarEstadoCampo(
+                    passInput,
+                    valido,
+                    'Mínimo 8 caracteres, una mayúscula, una minúscula y un número.'
+                );
+                validarPasswords();
+            });
+        });
+    }
+}
+
 /* ==========================================================================
    12. MENÚ MÓVIL LIQUID GLASS (INYECCIÓN AUTOMÁTICA EN TODAS LAS PÁGINAS)
    ========================================================================== */
@@ -2664,4 +4029,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initCarousel();
     initCatalog();
     initSearchBar();
+    syncStaticPolicyTexts();
+    initRegistroValidacionTiempoReal();
 });
