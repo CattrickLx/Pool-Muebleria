@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis direcciones | Pool Mueblería</title>
+
+    <link rel="stylesheet" href="estilos.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        'pool-cafe': '#3E2723',
+                        'pool-bg': '#F5F5F7',
+                        'pool-dark': '#1C1C1E',
+                        'pool-card': '#FFFFFF'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-pool-bg text-pool-dark font-sans antialiased overflow-x-hidden relative min-h-screen flex flex-col">
+
+    <!-- MOTOR ÓPTICO LIQUID GLASS -->
+    <svg style="position: absolute; width: 0; height: 0; pointer-events: none;" aria-hidden="true">
+        <defs>
+            <filter id="liquid-glass-refraction" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+                <feTurbulence type="fractalNoise" baseFrequency="0.012 0.04" numOctaves="1" seed="3" result="lente" />
+                <feGaussianBlur in="lente" stdDeviation="2" result="lenteSuave" />
+                <feDisplacementMap in="SourceGraphic" in2="lenteSuave" scale="18" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- BARRA DE NAVEGACIÓN GLOBAL ESTILO APPLE (LIQUID GLASS) -->
+    <div class="nav-container">
+        <header class="nav-glass">
+            <div class="flex items-center space-x-6 md:space-x-8">
+
+                <!-- Logo / Inicio -->
+                <a href="index.html" class="text-xl font-semibold tracking-tight hover:opacity-80 transition-opacity">
+                    <span>Pool <span class="font-light text-gray-500">Mueblería</span></span>
+                </a>
+
+                <div class="h-4 w-px bg-gray-400/30 hidden md:block"></div>
+
+                <!-- Enlaces Principales -->
+                <nav class="nav-links">
+                    <a href="producto.html" class="hover:text-gray-700 transition-colors">Productos</a>
+                    <a href="contacto.html" class="hover:text-gray-700 transition-colors">Contáctanos</a>
+                    <a href="ayuda.html" class="hover:text-gray-700 transition-colors">Ayuda</a>
+                </nav>
+
+                <div class="h-4 w-px bg-gray-400/30 hidden md:block"></div>
+
+                <!-- Iconos de Acción -->
+                <div class="flex items-center space-x-5">
+
+                    <!-- Buscador (Lupa) -->
+                    <div class="relative flex items-center">
+                        <button onclick="toggleMenu('search-dropdown')" title="Buscar" class="text-gray-700 hover:text-black transition-colors focus:outline-none cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"></path></svg>
+                        </button>
+                        <div id="search-dropdown" class="hidden absolute right-[-120px] md:right-[-60px] top-full mt-6 w-80 md:w-96 bg-white/80 backdrop-blur-2xl border border-white/50 rounded-[2rem] shadow-2xl p-6 text-pool-dark transition-all origin-top z-50">
+                            <div class="absolute -top-2 right-[124px] md:right-[64px] w-4 h-4 bg-white/80 backdrop-blur-2xl border-t border-l border-white/50 transform rotate-45"></div>
+                            <div class="relative z-10">
+                                <div class="relative mb-6 pb-2 border-b border-gray-400/30 flex items-center">
+                                    <svg class="w-5 h-5 text-gray-500 mr-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"></path></svg>
+                                    <input type="text" placeholder="Buscar en Pool Mueblería" class="w-full bg-transparent text-base font-medium outline-none placeholder-gray-500 text-black">
+                                </div>
+                                <div>
+                                    <p class="text-xs text-gray-500 mb-3 px-2 font-medium tracking-wide">Filtros rápidos</p>
+                                    <ul class="space-y-1 text-sm font-light">
+                                        <li><a href="producto.html" class="flex items-center gap-3 px-2 py-2 hover:bg-white/60 rounded-xl transition-colors"><span class="text-gray-400 font-serif text-lg leading-none">→</span> Sofás (3 plazas)</a></li>
+                                        <li><a href="producto.html" class="flex items-center gap-3 px-2 py-2 hover:bg-white/60 rounded-xl transition-colors"><span class="text-gray-400 font-serif text-lg leading-none">→</span> Sillones (1 plaza)</a></li>
+                                        <li><a href="producto.html" class="flex items-center gap-3 px-2 py-2 hover:bg-white/60 rounded-xl transition-colors"><span class="text-gray-400 font-serif text-lg leading-none">→</span> Mesas de Centro</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Carrito -->
+                    <div class="relative flex items-center">
+                        <button onclick="toggleMenu('cart-dropdown')" title="Carrito" class="relative text-gray-700 hover:text-black transition-colors focus:outline-none cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"></path></svg>
+                            <span id="cart-badge" class="hidden absolute -top-2 -right-2 bg-pool-cafe text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+                        </button>
+                        <div id="cart-dropdown" class="hidden absolute right-[-60px] top-full mt-6 w-80 md:w-96 bg-white/85 backdrop-blur-2xl border border-white/50 rounded-[2rem] shadow-2xl p-6 transition-all origin-top z-50 text-pool-dark">
+                            <div class="absolute -top-2 right-[64px] w-4 h-4 bg-white/85 backdrop-blur-2xl border-t border-l border-white/50 transform rotate-45"></div>
+                            <div class="relative z-10">
+                                <div class="flex justify-between items-center mb-4 pb-3 border-b border-gray-300/50">
+                                    <h3 class="text-base font-semibold tracking-tight text-pool-dark">Tu carrito</h3>
+                                    <span id="cart-count-label" class="text-xs text-gray-500 font-medium">0 artículos</span>
+                                </div>
+                                <div id="cart-empty-state" class="flex flex-col items-center justify-center py-4 text-center">
+                                    <svg class="w-14 h-14 text-gray-300 mb-3" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z"></path></svg>
+                                    <p class="text-sm text-gray-500 font-light mb-5">Aún no tienes artículos en tu carrito.</p>
+                                    <a href="producto.html" class="bg-transparent text-pool-cafe border border-pool-cafe px-6 py-2.5 rounded-full text-sm font-semibold hover:bg-gray-50 transition w-full text-center">Ir a comprar</a>
+                                </div>
+                                <ul id="cart-items-list" class="hidden space-y-3 max-h-64 overflow-y-auto pr-1 mb-4"></ul>
+                                <div id="cart-summary" class="hidden border-t border-gray-300/50 pt-4 space-y-2">
+                                    <div class="flex justify-between text-sm font-semibold text-pool-dark">
+                                        <span>Total estimado</span>
+                                        <span id="cart-total-price">$0 MXN</span>
+                                    </div>
+                                    <div class="flex justify-between text-xs text-gray-500">
+                                        <span>Anticipo hoy (80%)</span>
+                                        <span id="cart-advance-price">$0 MXN</span>
+                                    </div>
+                                    <button onclick="checkoutCart()" class="w-full mt-3 bg-pool-cafe text-white text-xs font-semibold py-3 rounded-full hover:opacity-90 transition shadow-md cursor-pointer">
+                                        Finalizar pedido
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Perfil / Sesión -->
+                    <div class="relative flex items-center">
+                        <button onclick="toggleMenu('profile-dropdown')" title="Cuenta" class="text-sm font-medium text-gray-700 hover:text-black transition-colors focus:outline-none flex items-center gap-2 cursor-pointer">
+                            <span id="session-text">Iniciar / Crear sesión</span>
+                            <div id="session-icon" class="hidden w-7 h-7 rounded-full bg-gray-200 border border-gray-300 flex items-center justify-center overflow-hidden">
+                                <svg class="w-4 h-4 text-gray-500 mt-1" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                            </div>
+                        </button>
+                        <div id="profile-dropdown" class="hidden absolute right-0 top-full mt-6 w-72 bg-white/80 backdrop-blur-2xl border border-white/50 rounded-[2rem] shadow-2xl p-6 text-pool-dark transition-all origin-top-right z-50">
+                            <div class="absolute -top-2 right-4 w-4 h-4 bg-white/80 backdrop-blur-2xl border-t border-l border-white/50 transform rotate-45"></div>
+                            <div class="relative z-10">
+                                <div id="login-form-nav">
+                                    <h3 class="text-lg font-semibold mb-4 tracking-tight text-center">Mi Cuenta</h3>
+                                    <form onsubmit="handleNavLogin(event)" class="space-y-3">
+                                        <input type="text" id="nav-username" placeholder="Correo (1234 o admin)" class="w-full bg-white/60 border border-gray-300 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-pool-cafe transition-all" required>
+                                        <input type="password" id="nav-password" placeholder="Contraseña (1234 o admin)" class="w-full bg-white/60 border border-gray-300 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-pool-cafe transition-all" required>
+                                        <p id="nav-login-error" class="text-xs text-red-500 hidden mt-1">Usuario o contraseña incorrectos</p>
+                                        <button type="submit" class="btn-primary mt-2 shadow-md w-full cursor-pointer" style="border-radius: 9999px; padding: 10px; font-size: 0.875rem;">Ingresar</button>
+                                    </form>
+                                    <div class="flex items-center my-5">
+                                        <div class="flex-grow border-t border-gray-400/20"></div>
+                                        <span class="mx-3 text-xs text-gray-500 font-light">o</span>
+                                        <div class="flex-grow border-t border-gray-400/20"></div>
+                                    </div>
+                                    <div class="text-center">
+                                        <a href="registro.html" class="text-sm font-medium text-gray-700 hover:text-black transition">Crear cuenta</a>
+                                    </div>
+                                </div>
+
+                                <div id="logged-in-menu" class="hidden">
+                                    <h3 id="user-greeting" class="text-lg font-semibold mb-4 tracking-tight px-3 border-b border-gray-400/20 pb-3">Hola</h3>
+                                    <ul id="user-menu-list" class="hidden space-y-1 text-sm font-light">
+                                        <li><a href="pedidos.html" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors"><svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"></path></svg> Pedidos</a></li>
+                                        <li><a href="direcciones.html" class="flex items-center gap-3 px-3 py-2 bg-white/70 font-medium rounded-xl transition-colors"><svg class="w-4 h-4 text-pool-cafe" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"></path></svg> Tus direcciones</a></li>
+                                    </ul>
+                                    <ul id="admin-menu-list" class="hidden space-y-1 text-sm font-light">
+                                        <li><a href="producto.html?modo=inventario" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors"><svg class="w-4 h-4 text-pool-cafe" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"></path></svg> Gestión de inventario</a></li>
+                                        <li><a href="produccion.html" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors"><svg class="w-4 h-4 text-pool-cafe" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z"></path></svg> Cola de producción</a></li>
+                                        <li><a href="#" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors"><svg class="w-4 h-4 text-pool-cafe" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"></path></svg> Control de anticipos</a></li>
+                                    </ul>
+                                    <div class="border-t border-gray-400/20 my-2"></div>
+                                    <ul>
+                                        <li><button onclick="handleLogout()" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors text-red-600 cursor-pointer"><svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75"></path></svg> Cerrar sesión</button></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-grow max-w-5xl mx-auto w-full px-4 md:px-6 pt-32 pb-20">
+
+        <!-- BLOQUE SI NO HA INICIADO SESIÓN -->
+        <div id="addresses-login-required" class="hidden bg-white/85 backdrop-blur-xl border border-white/60 rounded-[2rem] shadow-sm p-10 text-center max-w-lg mx-auto mt-10">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-amber-100 text-pool-cafe flex items-center justify-center">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                </svg>
+            </div>
+            <h1 class="text-2xl font-semibold text-pool-dark mb-2">Inicia sesión para ver tus direcciones</h1>
+            <p class="text-sm text-gray-500 mb-6">Ingresa a tu cuenta desde la barra superior para administrar las direcciones de entrega de tus muebles.</p>
+            <a href="index.html" class="inline-block bg-pool-cafe text-white px-6 py-2.5 rounded-full text-sm font-semibold hover:opacity-90 transition">Volver al inicio</a>
+        </div>
+
+        <!-- VISTA DE MIS DIRECCIONES -->
+        <div id="addresses-panel-view" class="hidden">
+
+            <!-- Migas de pan -->
+            <div class="text-xs text-gray-500 mb-3 flex items-center gap-2">
+                <a href="index.html" class="hover:text-pool-cafe transition">Mi cuenta</a>
+                <span>›</span>
+                <span class="text-pool-cafe font-medium">Mis direcciones</span>
+            </div>
+
+            <div class="mb-8">
+                <h1 class="text-3xl font-semibold tracking-tight text-pool-dark">Mis direcciones</h1>
+                <p class="text-sm text-gray-500 mt-1">Administra los domicilios donde entregaremos tus muebles Pool Mueblería.</p>
+            </div>
+
+            <!-- Cuadrícula de direcciones (Estilo Amazon + Apple) -->
+            <div id="addresses-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </div>
+    </main>
+
+    <!-- MODAL EMERGENTE PARA AGREGAR / EDITAR DIRECCIÓN (ESTILO APPLE) -->
+    <div id="address-modal" class="fixed inset-0 z-[120] flex items-center justify-center hidden p-4">
+        <div id="address-backdrop" onclick="closeAddressModal()" class="absolute inset-0 bg-black/30 backdrop-blur-sm transition-opacity opacity-0"></div>
+
+        <div id="address-content" class="relative w-full max-w-xl max-h-[88vh] bg-white rounded-[2rem] shadow-2xl overflow-hidden flex flex-col transform scale-95 opacity-0 transition-all duration-300">
+            <!-- Encabezado fijo -->
+            <div class="flex items-center justify-between px-7 py-5 border-b border-gray-100 flex-shrink-0">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-pool-cafe">Mis direcciones</p>
+                    <h2 id="address-modal-title" class="text-xl font-semibold text-pool-dark">Agregar una nueva dirección</h2>
+                </div>
+                <button type="button" onclick="closeAddressModal()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- Formulario con scroll -->
+            <form id="address-form" onsubmit="saveAddressForm(event)" class="flex flex-col flex-1 min-h-0">
+                <div class="flex-1 overflow-y-auto px-7 py-6 space-y-4 no-scrollbar text-left">
+                    <input type="hidden" id="addr-edit-id" value="">
+
+                    <div>
+                        <label for="addr-country" class="block text-xs font-semibold text-pool-dark mb-1.5">País o región</label>
+                        <select id="addr-country" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition cursor-pointer">
+                            <option value="México" selected>México</option>
+                            <option value="Estados Unidos">Estados Unidos</option>
+                            <option value="Canadá">Canadá</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="addr-name" class="block text-xs font-semibold text-pool-dark mb-1.5">Nombre completo (nombre y apellido)</label>
+                        <input type="text" id="addr-name" required placeholder="Ej. Ana Sofía Morales Vega" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                    </div>
+
+                    <div>
+                        <label for="addr-street" class="block text-xs font-semibold text-pool-dark mb-1.5">Calle y número</label>
+                        <input type="text" id="addr-street" required placeholder="Ej. Av. Los Robles 245, Int. 4" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="addr-colony" class="block text-xs font-semibold text-pool-dark mb-1.5">Colonia / Fraccionamiento</label>
+                            <input type="text" id="addr-colony" required placeholder="Ej. Jardines del Valle" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                        </div>
+                        <div>
+                            <label for="addr-zip" class="block text-xs font-semibold text-pool-dark mb-1.5">Código postal</label>
+                            <input type="text" id="addr-zip" required maxlength="10" placeholder="Ej. 76000" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="addr-city" class="block text-xs font-semibold text-pool-dark mb-1.5">Ciudad / Municipio</label>
+                            <input type="text" id="addr-city" required placeholder="Ej. Santiago de Querétaro" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                        </div>
+                        <div>
+                            <label for="addr-state" class="block text-xs font-semibold text-pool-dark mb-1.5">Estado</label>
+                            <input type="text" id="addr-state" required placeholder="Ej. Querétaro" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="addr-phone" class="block text-xs font-semibold text-pool-dark mb-1.5">Número de teléfono</label>
+                        <input type="tel" id="addr-phone" required placeholder="Ej. +52 442 000 0000" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                        <p class="text-[11px] text-gray-400 mt-1">Puede ser utilizado durante la entrega de tu mueble.</p>
+                    </div>
+
+                    <div class="pt-2 border-t border-gray-100">
+                        <label for="addr-instructions" class="block text-xs font-semibold text-pool-dark mb-1.5">Instrucciones de entrega (opcional)</label>
+                        <textarea id="addr-instructions" rows="2" placeholder="Ej. Portón café, tocar timbre en caseta o llamar al llegar." class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition"></textarea>
+                    </div>
+
+                    <label class="flex items-center gap-2.5 cursor-pointer pt-1">
+                        <input type="checkbox" id="addr-default" class="w-4 h-4 accent-pool-cafe rounded border-gray-300">
+                        <span class="text-xs font-medium text-pool-dark">Usar como mi dirección predeterminada</span>
+                    </label>
+                </div>
+
+                <!-- Barra inferior fija -->
+                <div class="px-7 py-4 border-t border-gray-100 bg-white/95 backdrop-blur-md flex justify-end gap-3 flex-shrink-0">
+                    <button type="button" onclick="closeAddressModal()" class="px-5 py-2.5 rounded-full border border-pool-cafe text-pool-cafe text-sm font-semibold hover:bg-gray-50 transition cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="addr-submit-btn" style="border-radius: 9999px; width: auto; padding: 10px 24px;" class="bg-pool-cafe text-white text-sm font-semibold hover:opacity-90 transition shadow-md cursor-pointer">
+                        Agregar dirección
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-gray-200 py-8 text-center text-xs text-gray-500 mt-auto">
+        <div class="flex justify-center space-x-6 mb-4">
+            <a href="#" class="hover:text-black transition">Acerca de Pool Mueblería</a>
+            <a href="ayuda.html" class="hover:text-black transition">Soporte</a>
+            <a href="contacto.html" class="hover:text-black transition">Cotizaciones</a>
+        </div>
+        <p>&copy; 2026 Pool Mueblería. Todos los derechos reservados.</p>
+    </footer>
+
+    <!-- CEREBRO CENTRAL -->
+    <script src="app.js"></script>
+
+    <!-- LÓGICA DE MIS DIRECCIONES -->
+    <script>
+        function getCurrentAddressUserKey() {
+            const sesion = PoolDB.obtenerSesion();
+            return sesion ? (sesion.username || sesion.name) : null;
+        }
+
+        function openAddressModal(editId = null) {
+            const modal = document.getElementById('address-modal');
+            const backdrop = document.getElementById('address-backdrop');
+            const content = document.getElementById('address-content');
+            const titleEl = document.getElementById('address-modal-title');
+            const submitBtn = document.getElementById('addr-submit-btn');
+            const form = document.getElementById('address-form');
+
+            if (!modal || !form) return;
+            form.reset();
+            document.getElementById('addr-edit-id').value = '';
+
+            if (editId) {
+                const userKey = getCurrentAddressUserKey();
+                const addr = PoolDB.obtenerDirecciones(userKey).find(a => a.id === editId);
+                if (addr) {
+                    document.getElementById('addr-edit-id').value = addr.id;
+                    document.getElementById('addr-country').value = addr.country || 'México';
+                    document.getElementById('addr-name').value = addr.name || '';
+                    document.getElementById('addr-street').value = addr.street || '';
+                    document.getElementById('addr-colony').value = addr.colony || '';
+                    document.getElementById('addr-zip').value = addr.zip || '';
+                    document.getElementById('addr-city').value = addr.city || '';
+                    document.getElementById('addr-state').value = addr.state || '';
+                    document.getElementById('addr-phone').value = addr.phone || '';
+                    document.getElementById('addr-instructions').value = addr.instructions || '';
+                    document.getElementById('addr-default').checked = Boolean(addr.isDefault);
+                }
+                if (titleEl) titleEl.textContent = 'Editar dirección';
+                if (submitBtn) submitBtn.textContent = 'Guardar cambios';
+            } else {
+                if (titleEl) titleEl.textContent = 'Agregar una nueva dirección';
+                if (submitBtn) submitBtn.textContent = 'Agregar dirección';
+            }
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                backdrop?.classList.remove('opacity-0');
+                content?.classList.remove('scale-95', 'opacity-0');
+                content?.classList.add('scale-100', 'opacity-100');
+            }, 10);
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeAddressModal() {
+            const modal = document.getElementById('address-modal');
+            const backdrop = document.getElementById('address-backdrop');
+            const content = document.getElementById('address-content');
+
+            backdrop?.classList.add('opacity-0');
+            content?.classList.remove('scale-100', 'opacity-100');
+            content?.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal?.classList.add('hidden');
+            }, 260);
+            document.body.style.overflow = 'auto';
+        }
+
+        function saveAddressForm(e) {
+            e.preventDefault();
+            const userKey = getCurrentAddressUserKey();
+            if (!userKey) return;
+
+            let addresses = PoolDB.obtenerDirecciones(userKey);
+            const editId = document.getElementById('addr-edit-id').value;
+            const wantDefault = document.getElementById('addr-default').checked || addresses.length === 0;
+
+            if (wantDefault) {
+                addresses = addresses.map(a => ({ ...a, isDefault: false }));
+            }
+
+            const newData = {
+                id: editId || 'DIR-' + Date.now(),
+                country: document.getElementById('addr-country').value,
+                name: document.getElementById('addr-name').value.trim(),
+                street: document.getElementById('addr-street').value.trim(),
+                colony: document.getElementById('addr-colony').value.trim(),
+                zip: document.getElementById('addr-zip').value.trim(),
+                city: document.getElementById('addr-city').value.trim(),
+                state: document.getElementById('addr-state').value.trim(),
+                phone: document.getElementById('addr-phone').value.trim(),
+                instructions: document.getElementById('addr-instructions').value.trim(),
+                isDefault: wantDefault
+            };
+
+            if (editId) {
+                addresses = addresses.map(a => a.id === editId ? newData : a);
+            } else {
+                addresses.push(newData);
+            }
+
+            // Mantener la predeterminada al principio
+            addresses.sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
+            PoolDB.guardarDirecciones(userKey, addresses);
+
+            closeAddressModal();
+            renderClientAddresses();
+        }
+
+        function setDefaultAddress(addrId) {
+            const userKey = getCurrentAddressUserKey();
+            if (!userKey) return;
+
+            const addresses = PoolDB.obtenerDirecciones(userKey)
+                .map(a => ({ ...a, isDefault: a.id === addrId }))
+                .sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
+
+            PoolDB.guardarDirecciones(userKey, addresses);
+            renderClientAddresses();
+        }
+
+        function deleteAddress(addrId) {
+            if (!confirm('¿Deseas descartar esta dirección?')) return;
+            const userKey = getCurrentAddressUserKey();
+            if (!userKey) return;
+
+            let addresses = PoolDB.obtenerDirecciones(userKey).filter(a => a.id !== addrId);
+            if (addresses.length > 0 && !addresses.some(a => a.isDefault)) {
+                addresses[0].isDefault = true;
+            }
+            PoolDB.guardarDirecciones(userKey, addresses);
+            renderClientAddresses();
+        }
+
+        function renderClientAddresses() {
+            const sesion = PoolDB.obtenerSesion();
+            const loginRequired = document.getElementById('addresses-login-required');
+            const panelView = document.getElementById('addresses-panel-view');
+            const grid = document.getElementById('addresses-grid');
+
+            if (!sesion) {
+                loginRequired?.classList.remove('hidden');
+                panelView?.classList.add('hidden');
+                return;
+            }
+
+            loginRequired?.classList.add('hidden');
+            panelView?.classList.remove('hidden');
+
+            const userKey = getCurrentAddressUserKey();
+            const addresses = PoolDB.obtenerDirecciones(userKey);
+
+            // Tarjeta 1: Agregar dirección (borde punteado estilo Amazon + Apple)
+            const addCardHTML = `
+                <button type="button" onclick="openAddressModal()" class="min-h-[260px] rounded-3xl border-2 border-dashed border-gray-300 hover:border-pool-cafe bg-white/60 hover:bg-white flex flex-col items-center justify-center gap-3 p-6 transition cursor-pointer group">
+                    <div class="w-12 h-12 rounded-full bg-[#F5F5F7] group-hover:bg-pool-cafe text-gray-400 group-hover:text-white flex items-center justify-center transition">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        </svg>
+                    </div>
+                    <span class="text-base font-semibold text-gray-600 group-hover:text-pool-dark transition">Agregar dirección</span>
+                </button>
+            `;
+
+            const cardsHTML = addresses.map(addr => {
+                const defaultHeader = addr.isDefault ? `
+                    <div class="px-5 py-2.5 border-b border-gray-100 bg-[#F5F5F7]/70 text-[11px] font-medium text-gray-500 flex items-center gap-1.5">
+                        <span>Predeterminado:</span>
+                        <span class="font-semibold text-pool-cafe">Pool Mueblería</span>
+                    </div>
+                ` : '';
+
+                const instructionsHTML = addr.instructions ? `
+                    <p class="text-xs text-gray-500 mt-2 bg-[#F5F5F7] rounded-xl px-3 py-2">
+                        <span class="font-semibold text-pool-dark">Notas:</span> ${escapeHTML(addr.instructions)}
+                    </p>
+                ` : '';
+
+                const setDefaultBtn = !addr.isDefault ? `
+                    <span class="text-gray-300">|</span>
+                    <button type="button" onclick="setDefaultAddress('${escapeHTML(addr.id)}')" class="text-pool-cafe hover:underline cursor-pointer">
+                        Establecer como predeterminado
+                    </button>
+                ` : '';
+
+                return `
+                    <article class="min-h-[260px] bg-white rounded-3xl border border-gray-200/90 shadow-sm flex flex-col overflow-hidden">
+                        ${defaultHeader}
+                        <div class="p-5 flex-1 text-sm text-pool-dark leading-relaxed">
+                            <p class="font-semibold text-base mb-1">${escapeHTML(addr.name)}</p>
+                            <p class="text-xs text-gray-700">${escapeHTML(addr.street)}</p>
+                            <p class="text-xs text-gray-700 uppercase">${escapeHTML(addr.colony)}</p>
+                            <p class="text-xs text-gray-700 uppercase">${escapeHTML(addr.city)}, ${escapeHTML(addr.state)} ${escapeHTML(addr.zip)}</p>
+                            <p class="text-xs text-gray-700">${escapeHTML(addr.country || 'México')}</p>
+                            <p class="text-xs text-gray-600 mt-2">Teléfono: <span class="font-medium text-pool-dark">${escapeHTML(addr.phone)}</span></p>
+                            ${instructionsHTML}
+                        </div>
+                        <div class="px-5 py-3.5 border-t border-gray-100 text-xs font-medium flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="openAddressModal('${escapeHTML(addr.id)}')" class="text-pool-cafe hover:underline cursor-pointer">Editar</button>
+                            <span class="text-gray-300">|</span>
+                            <button type="button" onclick="deleteAddress('${escapeHTML(addr.id)}')" class="text-red-500 hover:underline cursor-pointer">Descartar</button>
+                            ${setDefaultBtn}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            if (grid) grid.innerHTML = addCardHTML + cardsHTML;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderClientAddresses();
+        });
+    </script>
+</body>
+</html>

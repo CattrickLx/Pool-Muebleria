@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cola de producción | Pool Mueblería</title>
+
+    <link rel="stylesheet" href="estilos.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        'pool-cafe': '#3E2723',
+                        'pool-bg': '#F5F5F7',
+                        'pool-dark': '#1C1C1E',
+                        'pool-card': '#FFFFFF'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-pool-bg text-pool-dark font-sans antialiased overflow-x-hidden relative min-h-screen flex flex-col">
+
+    <!-- MOTOR ÓPTICO LIQUID GLASS -->
+    <svg style="position: absolute; width: 0; height: 0; pointer-events: none;" aria-hidden="true">
+        <defs>
+            <filter id="liquid-glass-refraction" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+                <feTurbulence type="fractalNoise" baseFrequency="0.012 0.04" numOctaves="1" seed="3" result="lente" />
+                <feGaussianBlur in="lente" stdDeviation="2" result="lenteSuave" />
+                <feDisplacementMap in="SourceGraphic" in2="lenteSuave" scale="18" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- BARRA DE NAVEGACIÓN GLOBAL ESTILO APPLE (LIQUID GLASS) -->
+    <div class="nav-container">
+        <header class="nav-glass">
+            <div class="flex items-center space-x-6 md:space-x-8">
+
+                <!-- Logo / Inicio -->
+                <a href="index.html" class="text-xl font-semibold tracking-tight hover:opacity-80 transition-opacity">
+                    <span>Pool <span class="font-light text-gray-500">Mueblería</span></span>
+                </a>
+
+                <div class="h-4 w-px bg-gray-400/30 hidden md:block"></div>
+
+                <!-- Enlaces Principales -->
+                <nav class="nav-links">
+                    <a href="producto.html" class="hover:text-gray-700 transition-colors">Productos</a>
+                    <a href="contacto.html" class="hover:text-gray-700 transition-colors">Contáctanos</a>
+                    <a href="ayuda.html" class="hover:text-gray-700 transition-colors">Ayuda</a>
+                </nav>
+
+                <div class="h-4 w-px bg-gray-400/30 hidden md:block"></div>
+
+                <!-- Iconos de Acción -->
+                <div class="flex items-center space-x-5">
+
+                    <!-- Buscador (Lupa) -->
+                    <div class="relative flex items-center">
+                        <button onclick="toggleMenu('search-dropdown')" title="Buscar" class="text-gray-700 hover:text-black transition-colors focus:outline-none cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"></path></svg>
+                        </button>
+                        <div id="search-dropdown" class="hidden absolute right-[-120px] md:right-[-60px] top-full mt-6 w-80 md:w-96 bg-white/80 backdrop-blur-2xl border border-white/50 rounded-[2rem] shadow-2xl p-6 text-pool-dark transition-all origin-top z-50">
+                            <div class="absolute -top-2 right-[124px] md:right-[64px] w-4 h-4 bg-white/80 backdrop-blur-2xl border-t border-l border-white/50 transform rotate-45"></div>
+                            <div class="relative z-10">
+                                <div class="relative mb-6 pb-2 border-b border-gray-400/30 flex items-center">
+                                    <svg class="w-5 h-5 text-gray-500 mr-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"></path></svg>
+                                    <input type="text" placeholder="Buscar en Pool Mueblería" class="w-full bg-transparent text-base font-medium outline-none placeholder-gray-500 text-black">
+                                </div>
+                                <div>
+                                    <p class="text-xs text-gray-500 mb-3 px-2 font-medium tracking-wide">Filtros rápidos</p>
+                                    <ul class="space-y-1 text-sm font-light">
+                                        <li><a href="producto.html" class="flex items-center gap-3 px-2 py-2 hover:bg-white/60 rounded-xl transition-colors"><span class="text-gray-400 font-serif text-lg leading-none">→</span> Sofás (3 plazas)</a></li>
+                                        <li><a href="producto.html" class="flex items-center gap-3 px-2 py-2 hover:bg-white/60 rounded-xl transition-colors"><span class="text-gray-400 font-serif text-lg leading-none">→</span> Sillones (1 plaza)</a></li>
+                                        <li><a href="producto.html" class="flex items-center gap-3 px-2 py-2 hover:bg-white/60 rounded-xl transition-colors"><span class="text-gray-400 font-serif text-lg leading-none">→</span> Mesas de Centro</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Carrito -->
+                    <div class="relative flex items-center">
+                        <button onclick="toggleMenu('cart-dropdown')" title="Carrito" class="relative text-gray-700 hover:text-black transition-colors focus:outline-none cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"></path></svg>
+                            <span id="cart-badge" class="hidden absolute -top-2 -right-2 bg-pool-cafe text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+                        </button>
+                        <div id="cart-dropdown" class="hidden absolute right-[-60px] top-full mt-6 w-80 md:w-96 bg-white/85 backdrop-blur-2xl border border-white/50 rounded-[2rem] shadow-2xl p-6 transition-all origin-top z-50 text-pool-dark">
+                            <div class="absolute -top-2 right-[64px] w-4 h-4 bg-white/85 backdrop-blur-2xl border-t border-l border-white/50 transform rotate-45"></div>
+                            <div class="relative z-10">
+                                <div class="flex justify-between items-center mb-4 pb-3 border-b border-gray-300/50">
+                                    <h3 class="text-base font-semibold tracking-tight text-pool-dark">Tu carrito</h3>
+                                    <span id="cart-count-label" class="text-xs text-gray-500 font-medium">0 artículos</span>
+                                </div>
+                                <div id="cart-empty-state" class="flex flex-col items-center justify-center py-4 text-center">
+                                    <svg class="w-14 h-14 text-gray-300 mb-3" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z"></path></svg>
+                                    <p class="text-sm text-gray-500 font-light mb-5">Aún no tienes artículos en tu carrito.</p>
+                                    <a href="producto.html" class="bg-transparent text-pool-cafe border border-pool-cafe px-6 py-2.5 rounded-full text-sm font-semibold hover:bg-gray-50 transition w-full text-center">Ir a comprar</a>
+                                </div>
+                                <ul id="cart-items-list" class="hidden space-y-3 max-h-64 overflow-y-auto pr-1 mb-4"></ul>
+                                <div id="cart-summary" class="hidden border-t border-gray-300/50 pt-4 space-y-2">
+                                    <div class="flex justify-between text-sm font-semibold text-pool-dark">
+                                        <span>Total estimado</span>
+                                        <span id="cart-total-price">$0 MXN</span>
+                                    </div>
+                                    <div class="flex justify-between text-xs text-gray-500">
+                                        <span>Anticipo hoy (80%)</span>
+                                        <span id="cart-advance-price">$0 MXN</span>
+                                    </div>
+                                    <button onclick="checkoutCart()" class="w-full mt-3 bg-pool-cafe text-white text-xs font-semibold py-3 rounded-full hover:opacity-90 transition shadow-md cursor-pointer">
+                                        Finalizar pedido
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Perfil / Sesión -->
+                    <div class="relative flex items-center">
+                        <button onclick="toggleMenu('profile-dropdown')" title="Cuenta" class="text-sm font-medium text-gray-700 hover:text-black transition-colors focus:outline-none flex items-center gap-2 cursor-pointer">
+                            <span id="session-text">Iniciar / Crear sesión</span>
+                            <div id="session-icon" class="hidden w-7 h-7 rounded-full bg-gray-200 border border-gray-300 flex items-center justify-center overflow-hidden">
+                                <svg class="w-4 h-4 text-gray-500 mt-1" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                            </div>
+                        </button>
+                        <div id="profile-dropdown" class="hidden absolute right-0 top-full mt-6 w-72 bg-white/80 backdrop-blur-2xl border border-white/50 rounded-[2rem] shadow-2xl p-6 text-pool-dark transition-all origin-top-right z-50">
+                            <div class="absolute -top-2 right-4 w-4 h-4 bg-white/80 backdrop-blur-2xl border-t border-l border-white/50 transform rotate-45"></div>
+                            <div class="relative z-10">
+                                <div id="login-form-nav">
+                                    <h3 class="text-lg font-semibold mb-4 tracking-tight text-center">Mi Cuenta</h3>
+                                    <form onsubmit="handleNavLogin(event)" class="space-y-3">
+                                        <input type="text" id="nav-username" placeholder="Correo (1234 o admin)" class="w-full bg-white/60 border border-gray-300 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-pool-cafe transition-all" required>
+                                        <input type="password" id="nav-password" placeholder="Contraseña (1234 o admin)" class="w-full bg-white/60 border border-gray-300 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-pool-cafe transition-all" required>
+                                        <p id="nav-login-error" class="text-xs text-red-500 hidden mt-1">Usuario o contraseña incorrectos</p>
+                                        <button type="submit" class="btn-primary mt-2 shadow-md w-full cursor-pointer" style="border-radius: 9999px; padding: 10px; font-size: 0.875rem;">Ingresar</button>
+                                    </form>
+                                    <div class="flex items-center my-5">
+                                        <div class="flex-grow border-t border-gray-400/20"></div>
+                                        <span class="mx-3 text-xs text-gray-500 font-light">o</span>
+                                        <div class="flex-grow border-t border-gray-400/20"></div>
+                                    </div>
+                                    <div class="text-center">
+                                        <a href="registro.html" class="text-sm font-medium text-gray-700 hover:text-black transition">Crear cuenta</a>
+                                    </div>
+                                </div>
+
+                                <div id="logged-in-menu" class="hidden">
+                                    <h3 id="user-greeting" class="text-lg font-semibold mb-4 tracking-tight px-3 border-b border-gray-400/20 pb-3">Hola</h3>
+                                    <ul id="user-menu-list" class="hidden space-y-1 text-sm font-light">
+                                        <li><a href="#" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors"><svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"></path></svg> Pedidos</a></li>
+                                        <li><a href="#" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors"><svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.5 3h-11a2 2 0 00-2 2v16l7.5-3.5L19 21V5a2 2 0 00-2-2z"></path></svg> Tus selecciones</a></li>
+                                    </ul>
+                                    <ul id="admin-menu-list" class="hidden space-y-1 text-sm font-light">
+                                        <li><a href="producto.html?modo=inventario" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors"><svg class="w-4 h-4 text-pool-cafe" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"></path></svg> Gestión de inventario</a></li>
+                                        <li><a href="produccion.html" class="flex items-center gap-3 px-3 py-2 bg-white/70 font-medium rounded-xl transition-colors"><svg class="w-4 h-4 text-pool-cafe" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z"></path></svg> Cola de producción</a></li>
+                                        <li><a href="#" class="flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors"><svg class="w-4 h-4 text-pool-cafe" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"></path></svg> Control de anticipos</a></li>
+                                    </ul>
+                                    <div class="border-t border-gray-400/20 my-2"></div>
+                                    <ul>
+                                        <li><button onclick="handleLogout()" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-white/60 rounded-xl transition-colors text-red-600 cursor-pointer"><svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75"></path></svg> Cerrar sesión</button></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-grow max-w-5xl mx-auto w-full px-4 md:px-6 pt-32 pb-20">
+
+        <!-- BLOQUE DE ACCESO RESTRINGIDO (Si no es admin) -->
+        <div id="admin-restricted-view" class="hidden bg-white/85 backdrop-blur-xl border border-white/60 rounded-[2rem] shadow-sm p-10 text-center max-w-lg mx-auto mt-10">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-amber-100 text-pool-cafe flex items-center justify-center">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                </svg>
+            </div>
+            <h1 class="text-2xl font-semibold text-pool-dark mb-2">Acceso exclusivo de Administrador</h1>
+            <p class="text-sm text-gray-500 mb-6">Inicia sesión con tu cuenta de administrador en la barra superior para consultar y gestionar la cola de producción.</p>
+            <a href="index.html" class="inline-block bg-pool-cafe text-white px-6 py-2.5 rounded-full text-sm font-semibold hover:opacity-90 transition">Volver al inicio</a>
+        </div>
+
+        <!-- PANEL ESTILO AMAZON ADAPTADO A POOL MUEBLERÍA -->
+        <div id="production-panel-view" class="hidden">
+
+            <!-- Migas de pan -->
+            <div class="text-xs text-gray-500 mb-3 flex items-center gap-2">
+                <a href="index.html" class="hover:text-pool-cafe transition">Panel de Control</a>
+                <span>›</span>
+                <span class="text-pool-cafe font-medium">Cola de producción</span>
+            </div>
+
+            <!-- Encabezado + Buscador (Estilo Amazon) -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h1 class="text-3xl font-semibold tracking-tight text-pool-dark">Cola de producción</h1>
+                    <p class="text-sm text-gray-500 mt-1">Administra los pedidos de clientes, anticipos y avance en taller.</p>
+                </div>
+
+                <div class="flex items-center gap-2 w-full md:w-auto">
+                    <div class="relative flex-1 md:w-80">
+                        <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                        </svg>
+                        <input type="text" id="orders-search-input" oninput="renderProductionQueue()" placeholder="Buscar N.º de pedido, cliente o mueble" class="w-full bg-white border border-gray-300 rounded-full pl-10 pr-4 py-2 text-sm outline-none focus:border-pool-cafe transition">
+                    </div>
+                    <button type="button" onclick="renderProductionQueue()" class="bg-pool-dark text-white px-5 py-2 rounded-full text-sm font-medium hover:bg-black transition cursor-pointer flex-shrink-0">
+                        Buscar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pestañas de filtro (Estilo Amazon) -->
+            <div class="flex items-center gap-6 border-b border-gray-300/70 mb-5 overflow-x-auto no-scrollbar">
+                <button type="button" onclick="setOrderTab('todos')" id="tab-todos" class="order-tab pb-3 text-sm font-semibold text-pool-dark border-b-2 border-pool-cafe whitespace-nowrap cursor-pointer transition">
+                    Todos los pedidos
+                </button>
+                <button type="button" onclick="setOrderTab('pendiente')" id="tab-pendiente" class="order-tab pb-3 text-sm font-medium text-gray-500 hover:text-pool-dark border-b-2 border-transparent whitespace-nowrap cursor-pointer transition">
+                    Pendiente de anticipo
+                </button>
+                <button type="button" onclick="setOrderTab('taller')" id="tab-taller" class="order-tab pb-3 text-sm font-medium text-gray-500 hover:text-pool-dark border-b-2 border-transparent whitespace-nowrap cursor-pointer transition">
+                    En taller
+                </button>
+                <button type="button" onclick="setOrderTab('entregado')" id="tab-entregado" class="order-tab pb-3 text-sm font-medium text-gray-500 hover:text-pool-dark border-b-2 border-transparent whitespace-nowrap cursor-pointer transition">
+                    Listos / Entregados
+                </button>
+            </div>
+
+            <!-- Contador + Carga de taller -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                <div class="flex items-center gap-3 text-sm text-gray-700">
+                    <span id="orders-count-text" class="font-semibold text-pool-dark">0 pedidos</span>
+                    <span class="text-gray-300">|</span>
+                    <span id="orders-workload-badge" class="text-xs bg-white border border-gray-200 px-3 py-1 rounded-full text-gray-600">
+                        Carga estimada en taller: 0 días extra
+                    </span>
+                </div>
+                <div id="orders-total-revenue" class="text-xs font-medium text-gray-500"></div>
+            </div>
+
+            <!-- Lista de tarjetas de pedidos -->
+            <div id="orders-list-container" class="space-y-5"></div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-gray-200 py-8 text-center text-xs text-gray-500 mt-auto">
+        <div class="flex justify-center space-x-6 mb-4">
+            <a href="#" class="hover:text-black transition">Acerca de Pool Mueblería</a>
+            <a href="ayuda.html" class="hover:text-black transition">Soporte</a>
+            <a href="contacto.html" class="hover:text-black transition">Cotizaciones</a>
+        </div>
+        <p>&copy; 2026 Pool Mueblería. Todos los derechos reservados.</p>
+    </footer>
+
+    <!-- CEREBRO CENTRAL -->
+    <script src="app.js"></script>
+
+    <!-- LÓGICA DE LA COLA DE PRODUCCIÓN -->
+    <script>
+        let activeOrderTab = 'todos';
+
+        const ORDER_STATUSES = [
+            'Pendiente de anticipo',
+            'En taller (Fabricando)',
+            'Listo para entrega',
+            'Entregado'
+        ];
+
+        function getStatusBadgeStyle(estatus) {
+            const norm = normalizeText(estatus);
+            if (norm.includes('entregado')) {
+                return { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200' };
+            }
+            if (norm.includes('listo')) {
+                return { dot: 'bg-teal-500', text: 'text-teal-700', bg: 'bg-teal-50 border-teal-200' };
+            }
+            if (norm.includes('taller') || norm.includes('fabricando')) {
+                return { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200' };
+            }
+            return { dot: 'bg-amber-500', text: 'text-amber-800', bg: 'bg-amber-50 border-amber-200' };
+        }
+
+        function setOrderTab(tabKey) {
+            activeOrderTab = tabKey;
+            document.querySelectorAll('.order-tab').forEach(btn => {
+                btn.classList.remove('font-semibold', 'text-pool-dark', 'border-pool-cafe');
+                btn.classList.add('font-medium', 'text-gray-500', 'border-transparent');
+            });
+            const activeBtn = document.getElementById(`tab-${tabKey}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('font-medium', 'text-gray-500', 'border-transparent');
+                activeBtn.classList.add('font-semibold', 'text-pool-dark', 'border-pool-cafe');
+            }
+            renderProductionQueue();
+        }
+
+        function changeOrderStatus(orderId, newStatus) {
+            PoolDB.actualizarEstatusPedido(orderId, newStatus);
+            renderProductionQueue();
+        }
+
+        function confirmDeleteOrder(orderId) {
+            if (!confirm(`¿Seguro que deseas eliminar el pedido ${orderId} de la cola de producción?`)) return;
+            PoolDB.eliminarPedido(orderId);
+            renderProductionQueue();
+        }
+
+        function notifyOrderWhatsApp(orderId) {
+            const pedido = PoolDB.obtenerPedidos().find(p => p.id === orderId);
+            if (!pedido) return;
+
+            const msg = `Hola ${pedido.cliente || ''}, te saludamos de *Pool Mueblería*. Actualización de tu pedido *${pedido.id}*: su estatus actual es *${pedido.estatus}*. Total: ${formatMXN(pedido.total)}.`;
+            const url = `https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+            window.open(url, '_blank');
+        }
+
+        function renderProductionQueue() {
+            const sesion = PoolDB.obtenerSesion();
+            const restrictedView = document.getElementById('admin-restricted-view');
+            const panelView = document.getElementById('production-panel-view');
+
+            if (!sesion || sesion.role !== 'admin') {
+                restrictedView?.classList.remove('hidden');
+                panelView?.classList.add('hidden');
+                return;
+            }
+
+            restrictedView?.classList.add('hidden');
+            panelView?.classList.remove('hidden');
+
+            const allOrders = PoolDB.obtenerPedidos();
+            const query = normalizeText(document.getElementById('orders-search-input')?.value || '');
+
+            // Filtrar por pestaña y buscador
+            const filtered = allOrders.filter(order => {
+                const statusNorm = normalizeText(order.estatus);
+                if (activeOrderTab === 'pendiente' && !statusNorm.includes('pendiente')) return false;
+                if (activeOrderTab === 'taller' && !(statusNorm.includes('taller') || statusNorm.includes('fabricando'))) return false;
+                if (activeOrderTab === 'entregado' && !(statusNorm.includes('listo') || statusNorm.includes('entregado'))) return false;
+
+                if (query) {
+                    const itemsText = (order.items || []).map(i => `${i.title} ${i.size} ${i.material}`).join(' ');
+                    const fullText = normalizeText(`${order.id} ${order.cliente} ${order.estatus} ${itemsText}`);
+                    if (!fullText.includes(query)) return false;
+                }
+                return true;
+            });
+
+            // Resumen superior
+            const countEl = document.getElementById('orders-count-text');
+            const workloadEl = document.getElementById('orders-workload-badge');
+            const revenueEl = document.getElementById('orders-total-revenue');
+            const activeInQueue = allOrders.filter(o => !normalizeText(o.estatus).includes('entregado')).length;
+            const totalSum = filtered.reduce((acc, o) => acc + Number(o.total || 0), 0);
+
+            if (countEl) {
+                countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'pedido realizado' : 'pedidos realizados'}`;
+            }
+            if (workloadEl) {
+                const extraDays = activeInQueue * 4;
+                workloadEl.textContent = `Pedidos activos: ${activeInQueue} • Carga en taller: +${extraDays} días`;
+            }
+            if (revenueEl) {
+                revenueEl.textContent = filtered.length > 0 ? `Monto mostrado: ${formatMXN(totalSum)}` : '';
+            }
+
+            const listContainer = document.getElementById('orders-list-container');
+            if (!listContainer) return;
+
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="bg-white rounded-3xl border border-gray-200/80 p-12 text-center shadow-sm">
+                        <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-[#F5F5F7] text-gray-400 flex items-center justify-center">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25" />
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-semibold text-pool-dark mb-1">No hay pedidos en esta vista</h3>
+                        <p class="text-sm text-gray-500">Cuando un cliente confirme su compra y descargue su PDF, el pedido aparecerá aquí automáticamente.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listContainer.innerHTML = filtered.map(order => {
+                const style = getStatusBadgeStyle(order.estatus);
+                const fechaMostrar = order.fechaLarga || order.fecha || 'Fecha no registrada';
+                const pct = typeof order.anticipoPct === 'number' ? order.anticipoPct : 80;
+                const anticipoText = pct >= 100
+                    ? 'Pago completo (100%)'
+                    : `Anticipo (${pct}%): ${formatMXN(order.anticipo || 0)} • Restante: ${formatMXN(order.restante || 0)}`;
+
+                const itemsHTML = (order.items || []).map((item, idx) => {
+                    const lineTotal = Number(item.unitPrice || 0) * Number(item.qty || 1);
+                    const divider = idx > 0 ? 'border-t border-gray-100 pt-4 mt-4' : '';
+                    const customHTML = item.customSummary
+                        ? `<p class="text-xs text-gray-500 mt-0.5">Extras: ${escapeHTML(item.customSummary)}</p>`
+                        : '';
+
+                    return `
+                        <div class="flex items-start gap-4 ${divider}">
+                            <img src="${item.img}" alt="${escapeHTML(item.title)}" class="w-20 h-20 rounded-2xl object-cover border border-gray-200 flex-shrink-0 bg-gray-100">
+                            <div class="min-w-0 flex-1">
+                                <h4 class="text-sm font-semibold text-pool-cafe leading-snug">${escapeHTML(item.title)}</h4>
+                                <p class="text-xs text-gray-600 mt-1">Tamaño: <span class="font-medium text-pool-dark">${escapeHTML(item.size || 'Estándar')}</span></p>
+                                <p class="text-xs text-gray-600">Acabado: <span class="font-medium text-pool-dark">${escapeHTML(item.material || 'Estándar')}</span></p>
+                                ${customHTML}
+                                <div class="flex items-center gap-3 mt-2 text-xs">
+                                    <span class="bg-[#F5F5F7] px-2.5 py-0.5 rounded-full font-medium text-pool-dark">Cant.: ${item.qty || 1}</span>
+                                    <span class="font-semibold text-pool-dark">${formatMXN(lineTotal)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                const statusOptionsHTML = ORDER_STATUSES.map(st => {
+                    const selected = normalizeText(order.estatus) === normalizeText(st) ? 'selected' : '';
+                    return `<option value="${escapeHTML(st)}" ${selected}>${escapeHTML(st)}</option>`;
+                }).join('');
+
+                return `
+                    <article class="bg-white rounded-3xl border border-gray-200/90 shadow-sm overflow-hidden">
+                        <!-- ENCABEZADO GRIS ESTILO AMAZON -->
+                        <div class="bg-[#F0F2F2]/80 border-b border-gray-200/80 px-6 py-4 flex flex-wrap items-center justify-between gap-4 text-xs">
+                            <div class="flex flex-wrap items-center gap-6 md:gap-10">
+                                <div>
+                                    <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Pedido realizado</p>
+                                    <p class="text-sm font-medium text-pool-dark mt-0.5">${escapeHTML(fechaMostrar)}</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Total</p>
+                                    <p class="text-sm font-semibold text-pool-dark mt-0.5">${formatMXN(order.total || 0)}</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Cliente</p>
+                                    <p class="text-sm font-medium text-pool-cafe mt-0.5">${escapeHTML(order.cliente || 'Cliente Invitado')}</p>
+                                </div>
+                            </div>
+
+                            <div class="text-left sm:text-right">
+                                <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                                    PEDIDO N.º <span class="text-pool-dark font-bold">${escapeHTML(order.id)}</span>
+                                </p>
+                                <button type="button" onclick="descargarPdfDePedido('${escapeHTML(order.id)}')" class="text-xs font-medium text-pool-cafe hover:underline mt-0.5 cursor-pointer">
+                                    Descargar comprobante PDF
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- CUERPO DE LA TARJETA -->
+                        <div class="p-6 flex flex-col lg:flex-row justify-between gap-6">
+                            <!-- Izquierda: Estatus + Productos -->
+                            <div class="flex-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2.5 mb-2">
+                                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border ${style.bg} ${style.text}">
+                                        <span class="w-2 h-2 rounded-full ${style.dot}"></span>
+                                        ${escapeHTML(order.estatus || 'Pendiente de anticipo')}
+                                    </span>
+                                    <span class="text-xs text-gray-500">${anticipoText}</span>
+                                </div>
+
+                                <div class="mt-4">
+                                    ${itemsHTML}
+                                </div>
+                            </div>
+
+                            <!-- Derecha: Botones de acción tipo cápsula (Estilo Amazon) -->
+                            <div class="w-full lg:w-64 flex flex-col gap-2.5 flex-shrink-0 border-t lg:border-t-0 lg:border-l border-gray-100 pt-4 lg:pt-0 lg:pl-6 justify-center">
+                                <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Actualizar estatus</label>
+                                <select onchange="changeOrderStatus('${escapeHTML(order.id)}', this.value)" class="w-full bg-[#F5F5F7] hover:bg-gray-200/70 border border-gray-300 rounded-full px-4 py-2 text-xs font-semibold text-pool-dark outline-none focus:border-pool-cafe cursor-pointer transition">
+                                    ${statusOptionsHTML}
+                                </select>
+
+                                <button type="button" onclick="descargarPdfDePedido('${escapeHTML(order.id)}')" class="w-full bg-pool-cafe text-white text-xs font-semibold py-2.5 px-4 rounded-full hover:opacity-90 transition shadow-sm cursor-pointer">
+                                    Ver / Descargar PDF
+                                </button>
+
+                                <button type="button" onclick="notifyOrderWhatsApp('${escapeHTML(order.id)}')" class="w-full bg-white border border-gray-300 text-pool-dark text-xs font-medium py-2 px-4 rounded-full hover:bg-gray-50 transition cursor-pointer">
+                                    Avisar por WhatsApp
+                                </button>
+
+                                <button type="button" onclick="confirmDeleteOrder('${escapeHTML(order.id)}')" class="w-full text-red-500 hover:text-red-700 text-xs font-medium py-1.5 transition cursor-pointer">
+                                    Eliminar pedido
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderProductionQueue();
+        });
+    </script>
+</body>
+</html>
