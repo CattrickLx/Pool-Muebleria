@@ -20,6 +20,12 @@ prototipo, datos de prueba y ejemplos de conexión en PHP.
 | `ejemplos-php/` | Conexión, catálogo con filtros, registro e inicio de sesión |
 | `scripts/respaldo.sh` | Respaldo con `pg_dump` |
 | `migraciones/` | Cambios al esquema cuando la base ya tiene datos |
+| `supabase/instalar_supabase.sql` | Toda la base en un solo archivo para Supabase (se genera, no se edita) |
+| `supabase/borrar_todo.sql` | Borra la base del proyecto en Supabase para reinstalar |
+| `scripts/generar_supabase.sh` | Vuelve a generar `instalar_supabase.sql` tras cambiar algo en `db/` |
+
+Hay dos formas de tenerla: **local** con Docker/Podman (para trabajar y probar) y
+**en línea** con Supabase (para que el equipo y el profesor la vean). Ver sección "Supabase".
 
 ## Primeros pasos
 
@@ -59,6 +65,46 @@ Qué corrige:
   pedidos cancelados o entregados.
 - `pool_app` ya no puede escribir directo en pedidos, pagos, historial ni en el rol de un
   usuario: solo a través de las funciones, que ahora son `SECURITY DEFINER`.
+
+## Supabase (base en línea, plan gratuito)
+
+No hace falta instalar nada: se usa el `psql` de la imagen de PostgreSQL que ya
+descarga Podman. Los comandos se corren desde esta carpeta.
+
+1. En el panel de Supabase, botón **Connect** → **Session pooler** (funciona en redes
+   IPv4; la conexión directa es solo IPv6). Copia esa dirección y pon tu contraseña en
+   lugar de `[YOUR-PASSWORD]`.
+2. Guárdala en la terminal sin que quede en el historial (pega y presiona Enter):
+   ```bash
+   read -rs SUPABASE_URL
+   read -rs APP_PW        # contraseña nueva para el usuario pool_app (solo letras y números)
+   ```
+3. Instala (una sola transacción: si algo falla no queda nada a medias):
+   ```bash
+   podman run --rm -i docker.io/library/postgres:16 psql "$SUPABASE_URL" -v app_password="$APP_PW" < supabase/instalar_supabase.sql
+   ```
+4. Corre las pruebas:
+   ```bash
+   podman run --rm -i docker.io/library/postgres:16 psql "$SUPABASE_URL" < pruebas/flujo_completo.sql
+   podman run --rm -i docker.io/library/postgres:16 psql "$SUPABASE_URL" < pruebas/correcciones_001.sql
+   ```
+
+Para reinstalar desde cero: corre `supabase/borrar_todo.sql` igual que el paso 3 (sin
+`-v app_password`) y luego el paso 3 otra vez.
+
+Qué cambia respecto a la versión local:
+- `pool_app` se crea con SQL (en lugar de `04_roles.sh`) y `pgcrypto` se usa desde el
+  esquema `extensions`, donde Supabase la tiene.
+- **Se cierra la API pública de Supabase.** Supabase publica en internet lo que hay en el
+  esquema `public` para sus roles `anon` y `authenticated`; aquí se les quitan todos los
+  permisos y se activa RLS (seguridad por filas) en todas las tablas, con acceso solo para
+  `pool_app`. Cuando la página use Supabase Auth, esas reglas se cambian por unas por
+  usuario (por ejemplo, "cada cliente solo ve sus pedidos").
+- Puede salir el aviso `no privileges were granted for "public"`: es inofensivo, porque
+  todos los usuarios ya pueden usar ese esquema.
+- El plan gratuito pausa el proyecto tras una semana sin actividad. Se reactiva desde el
+  panel con **Resume project**, sin perder datos. Tampoco hay respaldos automáticos: el
+  respaldo es este repositorio.
 
 ## Cómo se usa desde el backend
 

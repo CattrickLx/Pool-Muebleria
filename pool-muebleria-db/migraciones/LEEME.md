@@ -12,3 +12,8 @@ Para aplicarlo:
 
 Después copia el mismo cambio a los archivos de `db/`, para que quien levante el
 proyecto desde cero obtenga la misma base.
+
+Por último, regenera el instalador de Supabase y aplica la migración también allá:
+
+    ./scripts/generar_supabase.sh
+    podman run --rm -i docker.io/library/postgres:16 psql "$SUPABASE_URL" -v ON_ERROR_STOP=1 < migraciones/NNN_....sql

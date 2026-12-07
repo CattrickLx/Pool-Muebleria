@@ -9,7 +9,6 @@
 \pset tuples_only on
 
 BEGIN;
-SET LOCAL ROLE pool_app;
 
 CREATE FUNCTION pg_temp.afirmar(p_ok boolean, p_que text) RETURNS text LANGUAGE plpgsql AS $$
 BEGIN
@@ -27,6 +26,9 @@ BEGIN
     END;
     RAISE EXCEPTION 'FALLÓ: se esperaba un error en: %', p_que;
 END $$;
+
+-- Las funciones auxiliares se crean como administrador; lo demás corre como la app
+SET LOCAL ROLE pool_app;
 
 SELECT id AS cliente FROM usuario WHERE correo = 'cliente@poolmuebleria.test' \gset
 SELECT id AS admin   FROM usuario WHERE correo = 'admin@poolmuebleria.test' \gset
