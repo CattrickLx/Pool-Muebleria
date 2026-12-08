@@ -385,6 +385,20 @@ const PoolDB = {
     }
 };
 
+async function cargarProductosDesdeBD() {
+    try {
+        const res = await fetch('backend/api_productos.php');
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.productos)) {
+            PoolDB.guardarProductos(data.productos);
+            renderHomePage();
+            applyCatalogFilters();
+        }
+    } catch (err) {
+        console.warn('Usando respaldo local (no se pudo conectar a PHP/MySQL):', err);
+    }
+}
+
 // Sincroniza el porcentaje guardado al cargar el script
 CONFIG.ANTICIPO_PORCENTAJE = PoolDB.obtenerPoliticaAnticipo() / 100;
 
@@ -2369,9 +2383,10 @@ function initCarousel() {
 }
 
 /* ==========================================================================
-   8. GESTIÓN DE INVENTARIO (ELIMINAR "-" Y AGREGAR "+" ESTILO APPLE)
+   8. GESTIÓN DE INVENTARIO (CONECTADO A MYSQL: CREATE, UPDATE, DELETE)
    ========================================================================== */
 let productIdToDelete = null;
+let editingProductId = null;
 let newProductImages = [];
 let activeNewProductImgIndex = 0;
 
@@ -2381,6 +2396,20 @@ let newProductSelectedMaterials = [];
 let newProductTempMaterials = [];
 let newProductSelectedColors = [];
 let newProductTempColors = [];
+
+async function cargarProductosDesdeBD() {
+    try {
+        const res = await fetch('backend/api_productos.php');
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.productos)) {
+            PoolDB.guardarProductos(data.productos);
+            renderHomePage();
+            applyCatalogFilters();
+        }
+    } catch (err) {
+        console.warn('Usando respaldo local (no se pudo conectar a PHP/MySQL):', err);
+    }
+}
 
 function ensureDeleteModal() {
     if (document.getElementById('delete-confirm-modal')) return;
@@ -2426,12 +2455,21 @@ function closeDeleteModal() {
     if (modal) modal.classList.add('hidden');
 }
 
-function confirmDeleteProduct() {
+async function confirmDeleteProduct() {
     if (productIdToDelete === null) return;
-    const updated = PoolDB.obtenerProductos().filter(p => p.id !== productIdToDelete);
-    PoolDB.guardarProductos(updated);
-    closeDeleteModal();
-    applyCatalogFilters();
+    try {
+        const res = await fetch('backend/api_productos.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ accion: 'eliminar', id: productIdToDelete })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'No se pudo eliminar');
+        closeDeleteModal();
+        await cargarProductosDesdeBD();
+    } catch (err) {
+        alert('Error al eliminar en la base de datos: ' + err.message);
+    }
 }
 
 function restoreDefaultInventory() {
@@ -2810,26 +2848,31 @@ function ensureAddProductModal() {
                 <form id="add-product-form" onsubmit="handleAddProductSubmit(event)" class="w-full md:w-1/2 h-[62%] md:h-full bg-white flex flex-col relative">
                     <div class="flex-1 overflow-y-auto p-8 md:p-10 no-scrollbar pb-6 space-y-6 text-left">
                         <div>
-                            <p class="text-xs text-pool-cafe font-bold tracking-widest uppercase mb-1.5">Inventario</p>
-                            <h2 class="text-3xl font-semibold tracking-tight text-pool-dark">Nuevo producto</h2>
+                            <p class="text-xs text-pool-cafe font-bold tracking-widest uppercase mb-1.5">Inventario • MySQL</p>
+                            <h2 id="add-modal-heading" class="text-3xl font-semibold tracking-tight text-pool-dark">Nuevo producto</h2>
                             <p class="text-sm text-gray-500 font-light mt-1">Configura las características y fotos del mueble.</p>
                         </div>
 
-                        <!-- Nombre y Precio -->
+                        <!-- Nombre, Descripción, Precio y Stock -->
                         <div class="space-y-4">
                             <div>
                                 <label for="new-prod-name" class="block text-xs font-semibold text-pool-dark mb-1.5">Nombre del mueble</label>
                                 <input type="text" id="new-prod-name" required placeholder="Ej. Sofá Modular Roma" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
                             </div>
 
+                            <div>
+                                <label for="new-prod-desc" class="block text-xs font-semibold text-pool-dark mb-1.5">Descripción corta</label>
+                                <input type="text" id="new-prod-desc" required placeholder="Ej. Lino beige • 3 Plazas" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                            </div>
+
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label for="new-prod-desc" class="block text-xs font-semibold text-pool-dark mb-1.5">Descripción corta</label>
-                                    <input type="text" id="new-prod-desc" required placeholder="Ej. Lino beige • 3 Plazas" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
-                                </div>
                                 <div>
                                     <label for="new-prod-price" class="block text-xs font-semibold text-pool-dark mb-1.5">Precio base (MXN)</label>
                                     <input type="number" id="new-prod-price" required min="100" step="50" placeholder="Ej. 12500" oninput="updateAddModalPricePreview(this.value)" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                                </div>
+                                <div>
+                                    <label for="new-prod-stock" class="block text-xs font-semibold text-pool-dark mb-1.5">Stock disponible</label>
+                                    <input type="number" id="new-prod-stock" required min="0" step="1" value="5" placeholder="Ej. 5" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
                                 </div>
                             </div>
                         </div>
@@ -2927,7 +2970,7 @@ function ensureAddProductModal() {
                                 <button type="button" onclick="closeAddProductModal()" class="w-full xl:w-auto bg-white text-pool-cafe px-6 py-3 rounded-full text-sm font-semibold border-[1.5px] border-pool-cafe hover:bg-gray-50 transition focus:outline-none cursor-pointer">
                                     Cancelar
                                 </button>
-                                <button type="submit" style="border-radius: 9999px; width: auto; padding: 12px 24px;" class="w-full xl:w-auto bg-pool-cafe text-white text-sm font-semibold hover:opacity-90 transition shadow-md focus:outline-none cursor-pointer">
+                                <button type="submit" id="add-modal-submit-btn" style="border-radius: 9999px; width: auto; padding: 12px 24px;" class="w-full xl:w-auto bg-pool-cafe text-white text-sm font-semibold hover:opacity-90 transition shadow-md focus:outline-none cursor-pointer">
                                     Guardar producto
                                 </button>
                             </div>
@@ -3128,6 +3171,7 @@ function addProductImageByUrl() {
 
 function openAddProductModal() {
     ensureAddProductModal();
+    editingProductId = null;
     newProductImages = [];
     activeNewProductImgIndex = 0;
     newProductSelectedCategories = [];
@@ -3137,8 +3181,16 @@ function openAddProductModal() {
     newProductSelectedColors = [];
     newProductTempColors = [];
 
+    const heading = document.getElementById('add-modal-heading');
+    const submitBtn = document.getElementById('add-modal-submit-btn');
+    if (heading) heading.textContent = 'Nuevo producto';
+    if (submitBtn) submitBtn.textContent = 'Guardar producto';
+
     const form = document.getElementById('add-product-form');
     if (form) form.reset();
+
+    const stockInput = document.getElementById('new-prod-stock');
+    if (stockInput) stockInput.value = 5;
 
     const customBuilder = document.getElementById('custom-sections-builder');
     if (customBuilder) customBuilder.innerHTML = '';
@@ -3174,6 +3226,40 @@ function openAddProductModal() {
     document.body.style.overflow = 'hidden';
 }
 
+function openEditProductModal(productId) {
+    const prod = PoolDB.obtenerProductos().find(p => Number(p.id) === Number(productId));
+    if (!prod) return;
+
+    openAddProductModal();
+    editingProductId = prod.id;
+
+    const heading = document.getElementById('add-modal-heading');
+    const submitBtn = document.getElementById('add-modal-submit-btn');
+    if (heading) heading.textContent = `Editar producto #${prod.id}`;
+    if (submitBtn) submitBtn.textContent = 'Guardar cambios';
+
+    document.getElementById('new-prod-name').value = prod.name || '';
+    document.getElementById('new-prod-desc').value = prod.desc || '';
+    document.getElementById('new-prod-price').value = prod.price || 0;
+    const stockInput = document.getElementById('new-prod-stock');
+    if (stockInput) stockInput.value = prod.stock ?? 5;
+
+    const availSelect = document.getElementById('new-prod-availability');
+    if (availSelect && prod.availability) availSelect.value = prod.availability;
+
+    newProductSelectedCategories = prod.categories?.length ? [...prod.categories] : (prod.category ? [prod.category] : []);
+    newProductSelectedMaterials  = prod.materials?.length  ? [...prod.materials]  : (prod.material ? [prod.material] : []);
+    newProductSelectedColors     = prod.colors?.length     ? [...prod.colors]     : (prod.color ? [prod.color] : []);
+    newProductImages             = prod.images?.length     ? [...prod.images]     : (prod.img ? [prod.img] : []);
+    activeNewProductImgIndex     = 0;
+
+    renderNewProductChipPicker('categories');
+    renderNewProductChipPicker('materials');
+    renderNewProductColorPicker();
+    renderNewProductGallery();
+    updateAddModalPricePreview(prod.price || 0);
+}
+
 function closeAddProductModal() {
     const modal = document.getElementById('add-product-modal');
     const backdrop = document.getElementById('add-product-backdrop');
@@ -3201,14 +3287,14 @@ function getSelectOrOtherValue(selectId, otherInputId) {
     return select.value;
 }
 
-function handleAddProductSubmit(e) {
+async function handleAddProductSubmit(e) {
     e.preventDefault();
 
     const name = document.getElementById('new-prod-name').value.trim();
     const desc = document.getElementById('new-prod-desc').value.trim();
     const price = Number(document.getElementById('new-prod-price').value) || 0;
+    const stock = Number(document.getElementById('new-prod-stock')?.value) || 5;
     const availability = getSelectOrOtherValue('new-prod-availability', 'new-prod-availability-other');
-    const customSections = collectCustomSectionsFromForm();
 
     // Sincronizar nuevas categorías, materiales y colores creados con la barra de filtros
     const filtros = PoolDB.obtenerFiltros();
@@ -3246,30 +3332,38 @@ function handleAddProductSubmit(e) {
     }
 
     const fallbackImg = "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&q=80&w=600";
-    const imagesList = newProductImages.length > 0 ? [...newProductImages] : [fallbackImg];
+    const img = newProductImages[0] || fallbackImg;
 
-    const productos = PoolDB.obtenerProductos();
-    productos.push({
-        id: Date.now(),
-        img: imagesList[0],
-        images: imagesList,
+    const payload = {
+        accion: editingProductId ? 'actualizar' : 'crear',
+        id: editingProductId,
         name,
         desc,
         price,
+        stock,
         category: newProductSelectedCategories.join(', '),
-        categories: [...newProductSelectedCategories],
         material: newProductSelectedMaterials.join(', '),
-        materials: [...newProductSelectedMaterials],
         color: newProductSelectedColors.join(', '),
-        colors: [...newProductSelectedColors],
         availability,
-        customSections
-    });
+        img
+    };
 
-    PoolDB.guardarProductos(productos);
-    closeAddProductModal();
-    renderSidebarFilters();
-    applyCatalogFilters();
+    try {
+        const res = await fetch('backend/api_productos.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Error al guardar');
+
+        editingProductId = null;
+        closeAddProductModal();
+        await cargarProductosDesdeBD();
+        renderSidebarFilters();
+    } catch (err) {
+        alert('Error al guardar en MySQL: ' + err.message);
+    }
 }
 
 /* ==========================================================================
@@ -3570,9 +3664,20 @@ function renderProductCard(p) {
         </button>
     ` : '';
 
+    const editBubbleHTML = isInventoryMode() ? `
+        <button type="button"
+                onclick="event.stopPropagation(); openEditProductModal(${p.id})"
+                class="admin-edit-badge"
+                title="Editar ${escapeHTML(p.name)}"
+                aria-label="Editar ${escapeHTML(p.name)}">
+            ${getPencilIconSVG()}
+        </button>
+    ` : '';
+
     return `
         <div class="product-card-pop relative w-full bg-white rounded-[2rem] p-5 shadow-sm border border-gray-100 flex flex-col text-center">
             ${deleteBubbleHTML}
+            ${editBubbleHTML}
             <div class="product-img-box">
                 <div class="product-img-slot"></div>
                 <div class="product-img-float">
@@ -3663,7 +3768,7 @@ function applyCatalogFilters() {
         if (isInventoryMode()) {
             productGrid.innerHTML = baseProducts.map(renderProductCard).join('') + renderAddProductCard();
             if (subtitle) {
-                subtitle.textContent = `Modo edición activo • ${baseProducts.length} ${baseProducts.length === 1 ? 'producto' : 'productos'} en inventario. Edita productos o filtros directamente.`;
+                subtitle.textContent = `Modo edición activo • ${baseProducts.length} ${baseProducts.length === 1 ? 'producto' : 'productos'} en inventario (MySQL). Usa "+", lápiz o "-" para gestionar.`;
             }
             return;
         }
@@ -4031,4 +4136,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initSearchBar();
     syncStaticPolicyTexts();
     initRegistroValidacionTiempoReal();
+    cargarProductosDesdeBD();
 });

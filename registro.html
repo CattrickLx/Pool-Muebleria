@@ -194,8 +194,11 @@
             <p>Crea tu cuenta para personalizar y seguir tus pedidos.</p>
         </header>
 
+        <!-- Alerta devuelta por el servidor (Validación Dual) -->
+        <div id="reg-server-alert" class="hidden mb-4 rounded-xl px-4 py-3 text-xs font-medium bg-red-50 border border-red-200 text-red-700"></div>
+
         <!-- FORMULARIO DE REGISTRO DE CLIENTES -->
-        <form action="procesar_registro.php" method="POST" class="form-cliente">
+        <form action="backend/procesar_registro.php" method="POST" class="form-cliente">
             <div class="input-group">
                 <label for="nombre">Nombre completo</label>
                 <input type="text" id="nombre" name="nombre" required placeholder="Ej. Robert House">
@@ -254,6 +257,16 @@
 
             <button type="submit" class="btn-primary">Crear cuenta</button>
         </form>
+
+        <script>
+            const regParams = new URLSearchParams(window.location.search);
+            const regError = regParams.get('error');
+            if (regError) {
+                const box = document.getElementById('reg-server-alert');
+                box.textContent = regError;
+                box.classList.remove('hidden');
+            }
+        </script>
     </main>
 
     <footer class="text-center text-xs text-gray-500 pb-6 relative z-10 mt-auto">
