@@ -263,6 +263,9 @@
     </footer>
 
     <!-- CEREBRO CENTRAL -->
+    <!-- Base de datos: librería de Supabase y datos de conexión (antes de app.js) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
     <script src="app.js"></script>
 
     <!-- LÓGICA DE LA COLA DE PRODUCCIÓN -->
@@ -501,7 +504,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            renderProductionQueue();
+            PoolDB.listo.then(() => renderProductionQueue());
         });
     </script>
 </body>

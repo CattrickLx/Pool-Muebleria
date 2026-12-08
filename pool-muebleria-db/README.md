@@ -15,6 +15,7 @@ prototipo, datos de prueba y ejemplos de conexión en PHP.
 | `db/05_catalogo.sql` | Los 7 productos del prototipo con sus opciones y precios |
 | `db/06_datos_prueba.sql` | Usuarios y existencias de ejemplo (**solo desarrollo**) |
 | `db/07_correcciones_001.sql` | Copia de la migración 001 para instalaciones nuevas (pagos y permisos) |
+| `db/08_conectar_pagina.sql` | Copia de la migración 002: cuentas con Supabase Auth, API de la página y fotos |
 | `pruebas/flujo_completo.sql` | Prueba de principio a fin; no deja datos |
 | `pruebas/correcciones_001.sql` | Prueba de la migración 001; no deja datos |
 | `ejemplos-php/` | Conexión, catálogo con filtros, registro e inicio de sesión |
@@ -22,6 +23,7 @@ prototipo, datos de prueba y ejemplos de conexión en PHP.
 | `migraciones/` | Cambios al esquema cuando la base ya tiene datos |
 | `supabase/instalar_supabase.sql` | Toda la base en un solo archivo para Supabase (se genera, no se edita) |
 | `supabase/borrar_todo.sql` | Borra la base del proyecto en Supabase para reinstalar |
+| `supabase/hacer_admin.sql` | Da rol de administrador a una cuenta ya registrada |
 | `scripts/generar_supabase.sh` | Vuelve a generar `instalar_supabase.sql` tras cambiar algo en `db/` |
 
 Hay dos formas de tenerla: **local** con Docker/Podman (para trabajar y probar) y
@@ -106,6 +108,48 @@ Qué cambia respecto a la versión local:
   panel con **Resume project**, sin perder datos. Tampoco hay respaldos automáticos: el
   respaldo es este repositorio.
 
+## La página conectada a Supabase (fase 1)
+
+Desde la migración 002 la página ya no guarda el catálogo en el navegador: lo lee de
+Supabase. Qué vive dónde:
+
+| Dato | Dónde está |
+|---|---|
+| Productos, filtros, portada, % de anticipo | Base de datos (Supabase) |
+| Cuentas e inicio de sesión | Supabase Auth, ligado a la tabla `usuario` |
+| Fotos de productos y de la portada | Supabase Storage, bucket `productos` (público) |
+| Carrito, pedidos, direcciones | Todavía en el navegador (fases 2 y 3) |
+
+**Cómo se protege.** El navegador solo puede llamar funciones `api_*`; ninguna tabla está
+abierta. `api_catalogo` es pública; las que guardan cambios revisan en la base que quien
+llama tenga sesión de administrador (`exigir_admin()`), así que no sirve de nada
+cambiar el rol desde la consola del navegador. Subir fotos también exige ser admin.
+
+| Función | Quién | Qué hace |
+|---|---|---|
+| `api_catalogo()` | todos | Productos, filtros, portada, anticipo y la sesión actual en una sola llamada |
+| `api_guardar_producto(p)` | admin | Crea o edita un producto con el formato de `app.js` |
+| `api_eliminar_producto(p)` | admin | Lo oculta (`activo = false`); los pedidos lo conservan |
+| `api_guardar_filtros(p)` | admin | Listas de categorías, materiales, colores y disponibilidad |
+| `api_guardar_inicio(p)` / `api_restaurar_inicio()` | admin | Portada |
+| `api_guardar_anticipo(p)` | admin | Porcentaje de anticipo (1–100) |
+| `api_actualizar_perfil(p)` | cliente | Su nombre, teléfono y fecha de nacimiento |
+
+**Configurar Supabase (una vez):**
+1. Si tu base de Supabase ya existía, aplica la migración 002 (se puede repetir sin daño):
+   ```bash
+   podman run --rm -i docker.io/library/postgres:16 psql "$SUPABASE_URL" -v ON_ERROR_STOP=1 < migraciones/002_2026-12-07_conectar_pagina_fase1.sql
+   ```
+   Las instalaciones nuevas (`instalar_supabase.sql`) ya la traen.
+2. *Project Settings → Data API*: que la Data API esté activada y el esquema `public` expuesto.
+3. *Authentication → Sign In / Providers → Email*: para pruebas, desactiva **Confirm email**.
+   El servicio de correo gratuito de Supabase manda muy pocos correos por hora; antes de
+   abrir la página a clientes reales, configura un servicio de correo propio (SMTP) y vuelve
+   a activarlo.
+4. *Project Settings → API Keys*: copia la clave **publishable** (`sb_publishable_...`) en
+   `supabase-config.js`, en la raíz del sitio. **Nunca** la clave secreta.
+5. Regístrate en la página y date rol de admin con `supabase/hacer_admin.sql`.
+
 ## Cómo se usa desde el backend
 
 El backend se conecta como `pool_app` y llama funciones. Cada una valida sus reglas y,
@@ -161,6 +205,7 @@ UPDATE producto_opcion SET activo = false WHERE producto_id = 1 AND opcion_id = 
 
 ## Pendiente: falta información del cliente (Documento de Requisitos)
 
+- **Fase 2 y 3 de la conexión:** carrito, pedidos, direcciones y producción siguen en el navegador.
 - **Punto 5, tiempo de entrega:** el documento pide +4 días por cada pedido pendiente; la base
   usa 15–20 días hábiles por producto (de `ayuda.html`) y no mira la cola. Falta definir la regla.
   Tampoco hay función para que el admin ajuste la fecha estimada con registro del cambio.

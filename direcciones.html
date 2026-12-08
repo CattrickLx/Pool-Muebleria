@@ -313,6 +313,9 @@
     </footer>
 
     <!-- CEREBRO CENTRAL -->
+    <!-- Base de datos: librería de Supabase y datos de conexión (antes de app.js) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
     <script src="app.js"></script>
 
     <!-- LÓGICA DE MIS DIRECCIONES -->
@@ -523,7 +526,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            renderClientAddresses();
+            PoolDB.listo.then(() => renderClientAddresses());
         });
     </script>
 </body>

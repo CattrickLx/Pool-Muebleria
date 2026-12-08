@@ -21,8 +21,12 @@ salida=supabase/instalar_supabase.sql
     # La migración trae su propio BEGIN/COMMIT; aquí ya estamos dentro de una transacción
     printf '\n-- ===================== db/07_correcciones_001.sql =====================\n'
     sed -e '/^BEGIN;$/d' -e '/^COMMIT;$/d' db/07_correcciones_001.sql
+    # Primero se cierra toda la API y después 08 abre solo las funciones api_*
     printf '\n-- ===================== supabase/90_cerrar_api.sql =====================\n'
     cat supabase/90_cerrar_api.sql
+    printf '\n-- ===================== db/08_conectar_pagina.sql =====================\n'
+    sed -e '/^BEGIN;$/d' -e '/^COMMIT;$/d' db/08_conectar_pagina.sql
+    cat supabase/99_fin.sql
 } > "$salida"
 
 echo "Generado: $salida ($(wc -l < "$salida") líneas)"

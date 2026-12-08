@@ -128,158 +128,302 @@ const INICIO_INICIAL = {
     carouselProductIds: [4, 1, 2, 5, 3, 6]
 };
 
-const CUENTAS_INICIALES = [
-    {
-        id: 'USR-1001',
-        role: 'user',
-        email: '1234@gmail.com',
-        password: 'Pool1234',
-        name: 'Usuario',
-        phone: '442 000 0000',
-        birthdate: '15/05/1998'
-    },
-    {
-        id: 'ADM-0001',
-        role: 'admin',
-        email: 'admin@gmail.com',
-        password: 'Admin1234',
-        name: 'Admin',
-        phone: '442 123 4567',
-        birthdate: '01/01/1990'
-    }
-];
-
+/* ==========================================================================
+   1b. CONEXIÓN CON LA BASE DE DATOS (Supabase)
+   - Catálogo, filtros, portada, % de anticipo y cuentas viven en Supabase.
+   - Carrito, pedidos y direcciones siguen en el navegador (fases 2 y 3).
+   Las funciones obtener...() responden al instante desde una copia en memoria
+   que se carga al abrir la página (PoolDB.listo). Las guardar...() actualizan
+   esa copia y mandan el cambio a la base en orden, sin bloquear la pantalla.
+   ========================================================================== */
 const PoolDB = {
+    _cache: {
+        productos: JSON.parse(JSON.stringify(PRODUCTOS_INICIALES)),
+        filtros: JSON.parse(JSON.stringify(FILTROS_INICIALES)),
+        inicio: JSON.parse(JSON.stringify(INICIO_INICIAL)),
+        anticipoPct: 80,
+        sesion: null
+    },
+    _sb: null,
+    _conectado: false,
+    _cola: Promise.resolve(),
+    listo: null, // Promesa: se cumple cuando ya cargaron los datos de la base
+
+    _copia(valor) {
+        return valor == null ? valor : JSON.parse(JSON.stringify(valor));
+    },
+
+    /* ---------- Arranque ---------- */
+    async iniciar() {
+        const cfg = window.POOL_SUPABASE || {};
+        try {
+            if (!window.supabase || !window.supabase.createClient) {
+                throw new Error('No cargó la librería de Supabase');
+            }
+            if (!cfg.url || !cfg.key || cfg.key.startsWith('PEGA_AQUI')) {
+                throw new Error('Falta configurar supabase-config.js');
+            }
+            this._sb = window.supabase.createClient(cfg.url, cfg.key);
+            await this._cargarCatalogo();
+            this._conectado = true;
+        } catch (err) {
+            console.error('[PoolDB] Sin conexión con la base de datos:', err);
+            mostrarAvisoSinConexion();
+        }
+        CONFIG.ANTICIPO_PORCENTAJE = this._cache.anticipoPct / 100;
+    },
+
+    async _cargarCatalogo() {
+        const datos = await this._rpc('api_catalogo');
+        const filtros = datos.filtros || {};
+        this._cache.productos = datos.productos || [];
+        this._cache.filtros = {
+            categories: filtros.categories || [],
+            materials: filtros.materials || [],
+            colors: filtros.colors || [],
+            availabilities: filtros.availabilities || []
+        };
+        this._cache.inicio = datos.inicio || this._copia(INICIO_INICIAL);
+        this._cache.anticipoPct = datos.anticipo_pct || 80;
+        this._cache.sesion = datos.sesion || null;
+        CONFIG.ANTICIPO_PORCENTAJE = this._cache.anticipoPct / 100;
+    },
+
+    async _rpc(funcion, argumentos) {
+        const { data, error } = await this._sb.rpc(funcion, argumentos);
+        if (error) throw new Error(error.message || 'Error en la base de datos');
+        return data;
+    },
+
+    // Ejecuta los cambios uno tras otro (en el mismo orden en que se pidieron).
+    // Devuelve una promesa que se cumple con true si se guardó, o false si falló.
+    _encolar(descripcion, tarea) {
+        const ejecucion = this._cola.then(async () => {
+            if (!this._conectado) throw new Error('no hay conexión con la base de datos');
+            await tarea();
+        });
+        this._cola = ejecucion.catch(() => {});
+        return ejecucion.then(() => true).catch(async err => {
+            console.error(`[PoolDB] No se pudo ${descripcion}:`, err);
+            alert(`No se pudo ${descripcion}: ${err.message}\nSe volverán a cargar los datos guardados.`);
+            await this.recargar();
+            return false;
+        });
+    },
+
+    async recargar() {
+        if (!this._conectado) return;
+        try {
+            await this._cargarCatalogo();
+        } catch (err) {
+            console.error('[PoolDB] No se pudo recargar el catálogo:', err);
+        }
+        this.refrescarVistas();
+    },
+
+    // Vuelve a pintar lo que depende del catálogo (cada función ignora la página si no aplica)
+    refrescarVistas() {
+        ['renderSessionUI', 'renderSidebarFilters', 'applyCatalogFilters', 'renderHomePage'].forEach(nombre => {
+            if (typeof window[nombre] === 'function') {
+                try { window[nombre](); } catch (err) { console.error(err); }
+            }
+        });
+    },
+
+    // Sube a Supabase Storage las fotos que la página tiene como "data:..." y
+    // devuelve la lista con sus direcciones públicas.
+    async _subirFotos(lista) {
+        const resultado = [];
+        for (const url of (lista || [])) {
+            if (typeof url !== 'string' || !url.startsWith('data:')) {
+                if (url) resultado.push(url);
+                continue;
+            }
+            const archivo = await (await fetch(url)).blob();
+            const extension = (archivo.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+            const aleatorio = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+            const ruta = `${new Date().getFullYear()}/${aleatorio}.${extension}`;
+            const { error } = await this._sb.storage.from('productos').upload(ruta, archivo, { contentType: archivo.type, upsert: false });
+            if (error) throw new Error('no se pudo subir una foto (' + error.message + ')');
+            resultado.push(this._sb.storage.from('productos').getPublicUrl(ruta).data.publicUrl);
+        }
+        return resultado;
+    },
+
+    /* ---------- Política de anticipo ---------- */
     obtenerPoliticaAnticipo() {
-        const guardado = localStorage.getItem('pool_anticipo_pct');
-        if (guardado === null) return 80;
-        const num = parseInt(guardado, 10);
-        return Number.isNaN(num) ? 80 : Math.min(100, Math.max(1, num));
+        return this._cache.anticipoPct;
     },
 
     guardarPoliticaAnticipo(porcentaje) {
         const num = Math.min(100, Math.max(1, Math.round(Number(porcentaje) || 80)));
-        localStorage.setItem('pool_anticipo_pct', String(num));
+        this._cache.anticipoPct = num;
         CONFIG.ANTICIPO_PORCENTAJE = num / 100;
+        this._encolar('guardar el porcentaje de anticipo', () => this._rpc('api_guardar_anticipo', { p: { pct: num } }));
         return num;
     },
 
-    obtenerCuentas() {
-        const guardadas = localStorage.getItem('pool_accounts');
-        if (!guardadas) {
-            const copia = JSON.parse(JSON.stringify(CUENTAS_INICIALES));
-            // Si ya había un perfil guardado en la cuenta vieja "1234", lo conservamos
-            try {
-                const perfilViejo = JSON.parse(localStorage.getItem('pool_profile_1234'));
-                if (perfilViejo && perfilViejo.name) {
-                    copia[0].name = perfilViejo.name;
-                    if (perfilViejo.phone) copia[0].phone = perfilViejo.phone;
-                    if (perfilViejo.birthdate) copia[0].birthdate = perfilViejo.birthdate;
-                }
-            } catch {}
-            localStorage.setItem('pool_accounts', JSON.stringify(copia));
-            return copia;
-        }
-        return JSON.parse(guardadas);
-    },
-
-    guardarCuentas(cuentas) {
-        localStorage.setItem('pool_accounts', JSON.stringify(cuentas));
-    },
-
-    obtenerCuentaPorId(userId) {
-        return this.obtenerCuentas().find(c => c.id === userId) || null;
-    },
-
-    actualizarCuenta(userId, cambios) {
-        const cuentas = this.obtenerCuentas();
-        const idx = cuentas.findIndex(c => c.id === userId);
-        if (idx === -1) return null;
-        cuentas[idx] = { ...cuentas[idx], ...cambios, id: cuentas[idx].id }; // El ID nunca cambia
-        this.guardarCuentas(cuentas);
-        return cuentas[idx];
-    },
-
+    /* ---------- Productos ---------- */
     obtenerProductos() {
-        const guardados = localStorage.getItem('pool_productos');
-        if (guardados === null) {
-            localStorage.setItem('pool_productos', JSON.stringify(PRODUCTOS_INICIALES));
-            return [...PRODUCTOS_INICIALES];
-        }
-        return JSON.parse(guardados);
+        return this._copia(this._cache.productos);
     },
 
+    // Recibe la lista completa (como antes) y manda a la base solo lo que cambió
     guardarProductos(productos) {
-        localStorage.setItem('pool_productos', JSON.stringify(productos));
+        const antes = new Map(this._cache.productos.map(p => [String(p.id), JSON.stringify(p)]));
+        const ahora = new Set(productos.map(p => String(p.id)));
+        const cambiados = productos.filter(p => antes.get(String(p.id)) !== JSON.stringify(p)).map(p => this._copia(p));
+        const eliminados = [...antes.keys()].filter(id => !ahora.has(id));
+        this._cache.productos = this._copia(productos);
+        if (cambiados.length === 0 && eliminados.length === 0) return Promise.resolve(true);
+
+        return this._encolar('guardar los productos', async () => {
+            for (const p of cambiados) {
+                const fotos = (p.images && p.images.length) ? p.images : (p.img ? [p.img] : []);
+                p.images = await this._subirFotos(fotos);
+                p.img = p.images[0] || '';
+                await this._rpc('api_guardar_producto', { p });
+            }
+            for (const id of eliminados) {
+                await this._rpc('api_eliminar_producto', { p: { id } });
+            }
+            await this._cargarCatalogo(); // trae los id reales de los productos nuevos
+        }).then(ok => {
+            if (ok) this.refrescarVistas();
+            return ok;
+        });
     },
 
     restaurarProductosIniciales() {
-        localStorage.setItem('pool_productos', JSON.stringify(PRODUCTOS_INICIALES));
-        return [...PRODUCTOS_INICIALES];
+        alert('Con la base de datos real no se restauran los productos de ejemplo. Edita o elimina cada producto desde el inventario.');
+        return this.obtenerProductos();
     },
 
+    /* ---------- Filtros ---------- */
     obtenerFiltros() {
-        const guardados = localStorage.getItem('pool_filtros');
-        if (!guardados) {
-            const copia = JSON.parse(JSON.stringify(FILTROS_INICIALES));
-            localStorage.setItem('pool_filtros', JSON.stringify(copia));
-            return copia;
-        }
-        return JSON.parse(guardados);
+        return this._copia(this._cache.filtros);
     },
 
     guardarFiltros(filtros) {
-        localStorage.setItem('pool_filtros', JSON.stringify(filtros));
+        this._cache.filtros = this._copia(filtros);
+        const copia = this._copia(filtros);
+        return this._encolar('guardar los filtros', () => this._rpc('api_guardar_filtros', { p: copia }));
     },
 
     restaurarFiltrosIniciales() {
-        const copia = JSON.parse(JSON.stringify(FILTROS_INICIALES));
-        localStorage.setItem('pool_filtros', JSON.stringify(copia));
-        return copia;
+        const copia = this._copia(FILTROS_INICIALES);
+        this.guardarFiltros(copia);
+        return this._copia(copia);
     },
 
+    /* ---------- Portada ---------- */
     obtenerInicio() {
-        const guardado = localStorage.getItem('pool_home_config');
-        if (!guardado) {
-            const copia = JSON.parse(JSON.stringify(INICIO_INICIAL));
-            localStorage.setItem('pool_home_config', JSON.stringify(copia));
-            return copia;
-        }
-        return JSON.parse(guardado);
+        return this._copia(this._cache.inicio);
     },
 
     guardarInicio(config) {
-        localStorage.setItem('pool_home_config', JSON.stringify(config));
+        this._cache.inicio = this._copia(config);
+        const copia = this._copia(config);
+        return this._encolar('guardar la portada', async () => {
+            for (const clave of Object.keys(copia)) {
+                const espacio = copia[clave];
+                if (espacio && typeof espacio === 'object' && !Array.isArray(espacio) && typeof espacio.img === 'string' && espacio.img.startsWith('data:')) {
+                    espacio.img = (await this._subirFotos([espacio.img]))[0];
+                }
+            }
+            await this._rpc('api_guardar_inicio', { p: copia });
+            this._cache.inicio = copia;
+        });
     },
 
     restaurarInicioOriginal() {
-        const copia = JSON.parse(JSON.stringify(INICIO_INICIAL));
-        localStorage.setItem('pool_home_config', JSON.stringify(copia));
-        return copia;
+        this._encolar('restaurar la portada', async () => {
+            this._cache.inicio = await this._rpc('api_restaurar_inicio');
+        }).then(ok => {
+            if (ok) this.refrescarVistas();
+        });
+        return this.obtenerInicio();
     },
 
+    /* ---------- Sesión y cuenta (Supabase Auth) ---------- */
+    obtenerSesion() {
+        return this._copia(this._cache.sesion);
+    },
+
+    // guardarSesion(null) cierra la sesión. Con un objeto solo actualiza el nombre visible:
+    // los datos de la cuenta se guardan con guardarPerfil().
+    guardarSesion(sesion) {
+        if (!sesion) {
+            this.cerrarSesion();
+            return;
+        }
+        if (this._cache.sesion) this._cache.sesion.name = sesion.name || this._cache.sesion.name;
+    },
+
+    async iniciarSesion(correo, password) {
+        if (!this._conectado) throw new Error('No hay conexión con la base de datos. Intenta más tarde.');
+        const { error } = await this._sb.auth.signInWithPassword({ email: correo, password });
+        if (error) throw new Error(traducirErrorAuth(error));
+        await this._cargarCatalogo();
+        if (!this._cache.sesion) {
+            await this._sb.auth.signOut();
+            throw new Error('Tu cuenta no tiene sus datos de registro completos. Crea tu cuenta desde "Crear cuenta".');
+        }
+        return this.obtenerSesion();
+    },
+
+    async registrar({ nombre, correo, password, telefono, fechaNacimiento }) {
+        if (!this._conectado) throw new Error('No hay conexión con la base de datos. Intenta más tarde.');
+        const { data, error } = await this._sb.auth.signUp({
+            email: correo,
+            password,
+            options: { data: { nombre, telefono, fecha_nacimiento: fechaNacimiento, terminos: true } }
+        });
+        if (error) throw new Error(traducirErrorAuth(error));
+        if (!data.session) return { confirmarCorreo: true }; // Supabase pide confirmar el correo
+        await this._cargarCatalogo();
+        return { sesion: this.obtenerSesion() };
+    },
+
+    cerrarSesion() {
+        this._cache.sesion = null;
+        // scope 'local': cierra la sesión solo en este navegador
+        if (this._sb) return this._sb.auth.signOut({ scope: 'local' }).catch(err => console.error(err));
+        return Promise.resolve();
+    },
+
+    obtenerPerfil(userId) {
+        const s = this._cache.sesion;
+        if (s && (!userId || s.id === userId)) {
+            return { id: s.id, name: s.name, email: s.email, phone: s.phone, birthdate: s.birthdate };
+        }
+        return { id: userId || '', name: 'Usuario', email: '', phone: '', birthdate: '' };
+    },
+
+    // Guarda nombre, teléfono y fecha de nacimiento. El correo lo maneja Supabase Auth.
+    async guardarPerfil(userId, perfil) {
+        if (!this._conectado) throw new Error('No hay conexión con la base de datos.');
+        this._cache.sesion = await this._rpc('api_actualizar_perfil', { p: perfil });
+        return this.obtenerSesion();
+    },
+
+    // Por ahora solo cambia la contraseña
+    async actualizarCuenta(userId, cambios) {
+        if (!this._conectado) throw new Error('No hay conexión con la base de datos.');
+        if (cambios && cambios.password) {
+            const { error } = await this._sb.auth.updateUser({ password: cambios.password });
+            if (error) throw new Error(traducirErrorAuth(error));
+        }
+        return this.obtenerSesion();
+    },
+
+    /* ---------- Carrito, pedidos y direcciones (en el navegador por ahora) ---------- */
     obtenerCarrito() {
         return JSON.parse(localStorage.getItem('pool_cart')) || [];
     },
 
     guardarCarrito(carrito) {
         localStorage.setItem('pool_cart', JSON.stringify(carrito));
-    },
-
-    obtenerSesion() {
-        const sesion = JSON.parse(localStorage.getItem('pool_session')) || null;
-        // Migración automática si el usuario tenía la sesión vieja con username "1234"
-        if (sesion && !sesion.id) {
-            sesion.id = sesion.role === 'admin' ? 'ADM-0001' : 'USR-1001';
-            sesion.username = sesion.id;
-            localStorage.setItem('pool_session', JSON.stringify(sesion));
-        }
-        return sesion;
-    },
-
-    guardarSesion(sesion) {
-        if (sesion) localStorage.setItem('pool_session', JSON.stringify(sesion));
-        else localStorage.removeItem('pool_session');
     },
 
     obtenerPedidos() {
@@ -354,36 +498,41 @@ const PoolDB = {
         const key = `pool_addresses_${userId || 'invitado'}`;
         localStorage.setItem(key, JSON.stringify(direcciones));
     },
-
-    obtenerPerfil(userId) {
-        const cuenta = this.obtenerCuentaPorId(userId);
-        if (cuenta) {
-            return {
-                id: cuenta.id,
-                name: cuenta.name,
-                email: cuenta.email,
-                phone: cuenta.phone,
-                birthdate: cuenta.birthdate
-            };
-        }
-        return {
-            id: userId || 'USR-0000',
-            name: 'Usuario',
-            email: '1234@gmail.com',
-            phone: '442 000 0000',
-            birthdate: '15/05/1998'
-        };
-    },
-
-    guardarPerfil(userId, perfil) {
-        this.actualizarCuenta(userId, {
-            name: perfil.name,
-            email: perfil.email,
-            phone: perfil.phone,
-            birthdate: perfil.birthdate
-        });
-    }
 };
+
+// Empieza a cargar los datos desde que se lee este archivo
+PoolDB.listo = PoolDB.iniciar();
+
+// Mensajes de Supabase Auth en español
+function traducirErrorAuth(error) {
+    const msg = (error && error.message) || String(error);
+    const traducciones = [
+        [/invalid login credentials/i, 'Correo o contraseña incorrectos.'],
+        [/already registered|already exists/i, 'Ya existe una cuenta con ese correo. Inicia sesión.'],
+        [/email not confirmed/i, 'Confirma tu correo antes de iniciar sesión (revisa tu bandeja de entrada).'],
+        [/rate limit/i, 'Se hicieron demasiados intentos. Espera unos minutos y vuelve a intentar.'],
+        [/password should be|weak password/i, 'La contraseña es muy débil o muy corta.'],
+        [/database error saving new user/i, 'No se pudo guardar la cuenta. Revisa que tus datos estén completos.'],
+        [/same password|different from the old/i, 'La nueva contraseña debe ser distinta a la anterior.']
+    ];
+    const encontrada = traducciones.find(([patron]) => patron.test(msg));
+    return encontrada ? encontrada[1] : msg;
+}
+
+// Aviso discreto cuando la página no logra conectarse a la base
+function mostrarAvisoSinConexion() {
+    const mostrar = () => {
+        if (document.getElementById('aviso-sin-conexion')) return;
+        const aviso = document.createElement('div');
+        aviso.id = 'aviso-sin-conexion';
+        aviso.setAttribute('role', 'status');
+        aviso.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#1C1C1E;color:#fff;padding:10px 16px;border-radius:999px;font:500 13px Inter,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);';
+        aviso.textContent = 'Sin conexión con la base de datos: se muestra el catálogo de ejemplo.';
+        document.body.appendChild(aviso);
+    };
+    if (document.body) mostrar();
+    else document.addEventListener('DOMContentLoaded', mostrar);
+}
 
 // Sincroniza el porcentaje guardado al cargar el script
 CONFIG.ANTICIPO_PORCENTAJE = PoolDB.obtenerPoliticaAnticipo() / 100;
@@ -764,27 +913,19 @@ function renderSessionUI() {
     }
 }
 
-function handleNavLogin(e) {
+async function handleNavLogin(e) {
     e.preventDefault();
+    const form = e.target;
     const emailInput = document.getElementById('nav-username').value.trim().toLowerCase();
-    const passInput = document.getElementById('nav-password').value.trim();
+    const passInput = document.getElementById('nav-password').value;
     const errorMsg = document.getElementById('nav-login-error');
+    const boton = form && form.querySelector ? form.querySelector('button[type="submit"]') : null;
 
     if (errorMsg) errorMsg.classList.add('hidden');
+    if (boton) boton.disabled = true;
 
-    const cuentas = PoolDB.obtenerCuentas();
-    const cuenta = cuentas.find(c =>
-        c.email.toLowerCase() === emailInput && c.password === passInput
-    );
-
-    if (cuenta) {
-        PoolDB.guardarSesion({
-            id: cuenta.id,
-            username: cuenta.id,
-            name: cuenta.name,
-            email: cuenta.email,
-            role: cuenta.role
-        });
+    try {
+        await PoolDB.iniciarSesion(emailInput, passInput);
         renderSessionUI();
         renderSidebarFilters();
         applyCatalogFilters();
@@ -793,18 +934,21 @@ function handleNavLogin(e) {
         if (typeof renderClientOrders === 'function') renderClientOrders();
         if (typeof renderClientAddresses === 'function') renderClientAddresses();
         if (typeof renderClientProfile === 'function') renderClientProfile();
-    } else {
+    } catch (err) {
         if (errorMsg) {
-            errorMsg.textContent = 'Correo o contraseña incorrectos.';
+            errorMsg.textContent = err.message;
             errorMsg.classList.remove('hidden');
         } else {
-            alert('Correo o contraseña incorrectos.');
+            alert(err.message);
         }
+    } finally {
+        if (boton) boton.disabled = false;
     }
 }
 
-function handleLogout() {
-    PoolDB.guardarSesion(null);
+async function handleLogout() {
+    // Espera a que Supabase borre la sesión antes de cambiar de página
+    await PoolDB.cerrarSesion();
     const userField = document.getElementById('nav-username');
     const passField = document.getElementById('nav-password');
     const errorMsg = document.getElementById('nav-login-error');
@@ -4023,12 +4167,58 @@ function initMobileMenu() {
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
     initMobileMenu();
-    renderSessionUI();
-    renderCart();
-    renderHomePage();
-    initCarousel();
-    initCatalog();
-    initSearchBar();
-    syncStaticPolicyTexts();
     initRegistroValidacionTiempoReal();
+    initRegistroSupabase();
+    // Lo que muestra datos espera a que lleguen de la base
+    PoolDB.listo.then(() => {
+        renderSessionUI();
+        renderCart();
+        renderHomePage();
+        initCarousel();
+        initCatalog();
+        initSearchBar();
+        syncStaticPolicyTexts();
+    });
 });
+
+/* Registro de clientes con Supabase Auth (registro.html) */
+function initRegistroSupabase() {
+    const form = document.querySelector('form.form-cliente');
+    if (!form) return;
+    form.removeAttribute('action');
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        validarPasswords();
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+        const boton = form.querySelector('button[type="submit"]');
+        const textoBoton = boton ? boton.textContent : '';
+        if (boton) {
+            boton.disabled = true;
+            boton.textContent = 'Creando cuenta...';
+        }
+        try {
+            await PoolDB.listo;
+            const resultado = await PoolDB.registrar({
+                nombre: document.getElementById('nombre').value.trim(),
+                correo: document.getElementById('correo').value.trim().toLowerCase(),
+                password: document.getElementById('reg-password').value,
+                telefono: document.getElementById('telefono').value.trim(),
+                fechaNacimiento: document.getElementById('fecha_nacimiento').value.trim()
+            });
+            if (resultado.confirmarCorreo) {
+                alert('¡Cuenta creada! Te enviamos un correo para confirmarla. Después inicia sesión.');
+            }
+            window.location.href = 'index.html';
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            if (boton) {
+                boton.disabled = false;
+                boton.textContent = textoBoton;
+            }
+        }
+    });
+}

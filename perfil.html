@@ -265,7 +265,7 @@
                         </div>
                         <div>
                             <label for="edit-profile-email" class="block text-xs font-semibold text-pool-dark mb-1.5">Correo electrónico</label>
-                            <input type="email" id="edit-profile-email" required placeholder="Ej. correo@ejemplo.com" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                            <input type="email" id="edit-profile-email" required readonly title="Por ahora el correo no se puede cambiar" placeholder="Ej. correo@ejemplo.com" class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
                         </div>
                         <div>
                             <label for="edit-profile-phone" class="block text-xs font-semibold text-pool-dark mb-1.5">Número de teléfono</label>
@@ -356,6 +356,9 @@
     </footer>
 
     <!-- CEREBRO CENTRAL -->
+    <!-- Base de datos: librería de Supabase y datos de conexión (antes de app.js) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
     <script src="app.js"></script>
 
     <!-- LÓGICA DE MI PERFIL -->
@@ -400,38 +403,34 @@
             }
         }
 
-        function saveProfileChanges(e) {
+        async function saveProfileChanges(e) {
             e.preventDefault();
             const sesion = PoolDB.obtenerSesion();
             if (!sesion) return;
-
             const userId = sesion.id || sesion.username;
             const oldName = sesion.name;
-            const newEmail = document.getElementById('edit-profile-email').value.trim();
-
-            const emailRegex = /^[a-zA-Z0-9._%+\-]+@(gmail\.com|hotmail\.com|yahoo\.com|outlook\.com|icloud\.com)$/;
-            if (!emailRegex.test(newEmail)) {
-                alert('Usa un correo válido (@gmail.com, @hotmail.com, @outlook.com, @icloud.com o @yahoo.com).');
-                return;
-            }
-
+            const newEmail = document.getElementById('edit-profile-email').value.trim().toLowerCase();
             const updatedProfile = {
                 name: document.getElementById('edit-profile-name').value.trim(),
-                email: newEmail,
                 phone: document.getElementById('edit-profile-phone').value.trim(),
                 birthdate: document.getElementById('edit-profile-birthdate').value.trim()
             };
-
-            PoolDB.guardarPerfil(userId, updatedProfile);
-            PoolDB.guardarSesion({ ...sesion, id: userId, username: userId, name: updatedProfile.name, email: updatedProfile.email });
-            PoolDB.actualizarNombreEnPedidos(userId, oldName, updatedProfile.name);
-
+            try {
+                const nueva = await PoolDB.guardarPerfil(userId, updatedProfile);
+                PoolDB.actualizarNombreEnPedidos(userId, oldName, nueva.name);
+            } catch (err) {
+                alert('No se pudieron guardar tus datos: ' + err.message);
+                return;
+            }
             renderSessionUI();
             renderClientProfile();
             toggleProfileEditMode(false);
-            showProfileToast('Tus datos personales se actualizaron. Ahora puedes iniciar sesión con tu nuevo correo.');
+            if (newEmail && newEmail !== (sesion.email || '').toLowerCase()) {
+                showProfileToast('Se guardaron tus datos. Por ahora el correo no se puede cambiar desde aquí.');
+            } else {
+                showProfileToast('Tus datos personales se actualizaron.');
+            }
         }
-
         function togglePasswordBox() {
             const form = document.getElementById('profile-password-form');
             if (!form) return;
@@ -439,7 +438,7 @@
             form.reset();
         }
 
-        function saveNewPassword(e) {
+        async function saveNewPassword(e) {
             e.preventDefault();
             const sesion = PoolDB.obtenerSesion();
             if (!sesion) return;
@@ -457,7 +456,12 @@
                 return;
             }
 
-            PoolDB.actualizarCuenta(sesion.id || sesion.username, { password: pass1 });
+            try {
+                await PoolDB.actualizarCuenta(sesion.id || sesion.username, { password: pass1 });
+            } catch (err) {
+                alert('No se pudo cambiar la contraseña: ' + err.message);
+                return;
+            }
             togglePasswordBox();
             showProfileToast('Tu contraseña se actualizó correctamente. Úsala en tu próximo inicio de sesión.');
         }
@@ -511,7 +515,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            renderClientProfile();
+            PoolDB.listo.then(() => renderClientProfile());
         });
     </script>
 </body>

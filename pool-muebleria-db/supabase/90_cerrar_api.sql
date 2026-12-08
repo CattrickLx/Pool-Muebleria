@@ -39,7 +39,3 @@ BEGIN
     END LOOP;
 END $$;
 
-COMMIT;
-
-\echo
-\echo 'Instalación terminada. Ahora corre las pruebas (README, sección "Supabase").'
