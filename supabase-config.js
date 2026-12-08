@@ -9,5 +9,5 @@
    ========================================================================== */
 window.POOL_SUPABASE = {
     url: 'https://lsrbkqgmzrnsesajpblq.supabase.co',
-    key: 'PEGA_AQUI_LA_CLAVE_PUBLISHABLE'
+    key: 'sb_publishable_9SV9tc00OMSWi6_D5lVEog_R7YfJnLb'
 };
