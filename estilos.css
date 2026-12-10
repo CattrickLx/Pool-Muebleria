@@ -1103,7 +1103,7 @@ button[type="submit"] {
 }
 
 /* =======================================================
-   12. GALERÍA EXPANDIBLE EN MODAL DE COMPRA (MULTI-NAVEGADOR)
+   12. GALERÍA EXPANDIBLE EN MODAL DE COMPRA (CLICK + Z-INDEX)
    ======================================================= */
 #purchase-content.modal-gallery-ready {
     overflow: visible !important;
@@ -1112,6 +1112,12 @@ button[type="submit"] {
 .modal-gallery-col {
     border-radius: 2.5rem 2.5rem 0 0;
     z-index: 30;
+    transition: z-index 0s;
+}
+
+/* Al expandirse, sube por encima del botón X (que tiene z-50) */
+.modal-gallery-col.is-expanded-col {
+    z-index: 70;
 }
 
 .modal-options-col {
@@ -1143,25 +1149,26 @@ button[type="submit"] {
         height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
         left 0.42s cubic-bezier(0.22, 1, 0.36, 1),
         box-shadow 0.42s ease,
-        border-radius 0.38s ease;
+        border-radius 0.35s ease;
     cursor: zoom-in;
-    will-change: width, height, left;
-}
-
-.modal-gallery-stage.is-expanded {
-    border-radius: 2rem;
-    background-color: transparent;
-    box-shadow: 0 30px 65px -12px rgba(0, 0, 0, 0.42);
-    z-index: 50;
 }
 
 .modal-gallery-stage img {
-    position: relative !important;
-    inset: auto !important;
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
+    position: static !important;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
     display: block;
+    transition: opacity 0.25s ease;
+}
+
+/* Estado expandido: solo se activa al hacer clic (.is-expanded) */
+.modal-gallery-stage.is-expanded {
+    border-radius: 2rem;
+    background-color: transparent;
+    box-shadow: 0 30px 65px -12px rgba(0, 0, 0, 0.45);
+    z-index: 80;
+    cursor: zoom-out;
 }
 
 /* Botones de flecha circulares estilo Apple */
@@ -1169,7 +1176,7 @@ button[type="submit"] {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    z-index: 60;
+    z-index: 90;
     width: 38px;
     height: 38px;
     border-radius: 9999px;
@@ -1199,7 +1206,7 @@ button[type="submit"] {
     bottom: 14px;
     left: 50%;
     transform: translateX(-50%);
-    z-index: 60;
+    z-index: 90;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -1208,12 +1215,6 @@ button[type="submit"] {
     background: rgba(255, 255, 255, 0.78);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-}
-
-/* Garantiza que se oculten por completo cuando solo hay 1 imagen */
-.modal-gallery-arrow.hidden,
-.modal-gallery-dots.hidden {
-    display: none !important;
 }
 
 .modal-gallery-dot {

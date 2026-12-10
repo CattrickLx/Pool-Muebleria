@@ -7,34 +7,26 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-// 1. Sanitización y captura de datos
-$nombre      = trim(strip_tags($_POST['nombre'] ?? ''));
-$correo      = strtolower(trim($_POST['correo'] ?? ''));
-$password    = $_POST['password'] ?? '';
-$confirmPass = $_POST['confirm_password'] ?? $password;
-$telefono    = preg_replace('/\D/', '', $_POST['telefono'] ?? '');
-$fechaRaw    = trim($_POST['fecha_nacimiento'] ?? '');
+// 1. Recibir y sanitizar datos
+$nombre          = trim($_POST['nombre'] ?? '');
+$correo          = trim($_POST['correo'] ?? '');
+$password        = $_POST['password'] ?? '';
+$confirmPassword = $_POST['confirm_password'] ?? '';
+$telefono        = trim($_POST['telefono'] ?? '');
+$fechaRaw        = trim($_POST['fecha_nacimiento'] ?? '');
 
-// 2. Validación en el Servidor (independiente de JavaScript)
-$errores = [];
-
-if ($nombre === '' || strlen($nombre) < 3 || preg_match('/[<>{}"\';]/', $nombre)) {
-    $errores[] = 'Nombre inválido o con caracteres no permitidos.';
-}
-if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
-    $errores[] = 'Formato de correo electrónico inválido.';
-}
-if (!preg_match('/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/', $password)) {
-    $errores[] = 'La contraseña debe tener mínimo 8 caracteres, mayúscula, minúscula y número.';
-}
-if ($password !== $confirmPass) {
-    $errores[] = 'Las contraseñas no coinciden.';
-}
-if ($telefono !== '' && !preg_match('/^\d{10}$/', $telefono)) {
-    $errores[] = 'El teléfono debe tener exactamente 10 dígitos.';
+// 2. Validación en el servidor
+if ($nombre === '' || !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+    header('Location: ../registro.html?error=' . urlencode('Nombre o correo electrónico inválidos.'));
+    exit;
 }
 
-// Convertir fecha dd/mm/aaaa (del formulario) a YYYY-MM-DD para MySQL
+if (strlen($password) < 8 || $password !== $confirmPassword) {
+    header('Location: ../registro.html?error=' . urlencode('La contraseña debe tener al menos 8 caracteres y coincidir.'));
+    exit;
+}
+
+// Convertir fecha dd/mm/aaaa a YYYY-MM-DD para MySQL (si ya viene en YYYY-MM-DD la respeta)
 $fechaMySQL = null;
 if (preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/', $fechaRaw, $m)) {
     $fechaMySQL = "{$m[3]}-{$m[2]}-{$m[1]}";
@@ -42,15 +34,10 @@ if (preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/', $fechaRaw, $m)) {
     $fechaMySQL = $fechaRaw;
 }
 
-if (!empty($errores)) {
-    header('Location: ../registro.html?error=' . urlencode(implode(' ', $errores)));
-    exit;
-}
+$db  = new Conexion();
+$pdo = $db->conectar();
 
 try {
-    $db  = new Conexion();
-    $pdo = $db->conectar();
-
     // Verificar si el correo ya existe
     $stmtCheck = $pdo->prepare("SELECT id FROM usuario WHERE correo = :correo LIMIT 1");
     $stmtCheck->execute([':correo' => $correo]);
@@ -76,7 +63,7 @@ try {
         ':fecha'  => $fechaMySQL
     ]);
 
-    header('Location: ../login.html?msg=registrado');
+    header('Location: ../index.html?msg=registrado');
     exit;
 
 } catch (PDOException $e) {

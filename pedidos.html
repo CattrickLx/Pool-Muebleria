@@ -357,20 +357,27 @@
             loginRequiredEl?.classList.add('hidden');
             ordersViewEl?.classList.remove('hidden');
 
-            const userNameNorm = normalizeText(sesion.name || sesion.username);
+            const perfil = PoolDB.obtenerPerfil(sesion.username);
+            if (typeof PoolDB.actualizarNombreEnPedidos === 'function') {
+                PoolDB.actualizarNombreEnPedidos(sesion.username, perfil.name || sesion.name);
+            }
+
+            const normUser = normalizeText(sesion.username);
+            const userNameNorm = normalizeText(perfil.name || sesion.name || sesion.username);
             const allOrders = PoolDB.obtenerPedidos();
 
-            // Mostrar solo los pedidos que pertenecen a este cliente
             const myOrders = allOrders.filter(order => {
+                const ownerUser = order.clienteUsername || order.username;
+                if (ownerUser) return normalizeText(ownerUser) === normUser;
                 const orderClientNorm = normalizeText(order.cliente);
-                return orderClientNorm === userNameNorm || orderClientNorm === normalizeText(sesion.username);
+                return orderClientNorm === userNameNorm || orderClientNorm === normUser;
             });
 
             const query = normalizeText(document.getElementById('client-orders-search')?.value || '');
 
             const filtered = myOrders.filter(order => {
                 const statusNorm = normalizeText(order.estatus);
-                if (activeClientTab === 'pendiente' && !statusNorm.includes('pendiente')) return false;
+                if (activeClientTab === 'pendiente' && !statusNorm.includes('pendiente') && !statusNorm.includes('cola')) return false;
                 if (activeClientTab === 'taller' && !(statusNorm.includes('taller') || statusNorm.includes('fabricando'))) return false;
                 if (activeClientTab === 'entregado' && !(statusNorm.includes('listo') || statusNorm.includes('entregado'))) return false;
 
@@ -409,10 +416,37 @@
             listContainer.innerHTML = filtered.map(order => {
                 const meta = getClientStatusMeta(order.estatus);
                 const fechaMostrar = order.fechaLarga || order.fecha || 'Fecha no registrada';
-                const pct = typeof order.anticipoPct === 'number' ? order.anticipoPct : 80;
+                const pct = Number(order.anticipoPorcentaje ?? order.anticipoPct ?? 80);
                 const paymentDetail = pct >= 100
                     ? 'Pago completo (100%)'
                     : `Anticipo (${pct}%): ${formatMXN(order.anticipo || 0)} • Restante contra entrega: ${formatMXN(order.restante || 0)}`;
+
+                // Tiempo estimado (4 días por producto)
+                const eta = order.tiempoEstimadoDias
+                    ? { dias: order.tiempoEstimadoDias, fechaFormateada: order.fechaEstimadaEntrega || '' }
+                    : (typeof calcularTiempoEstimadoPedido === 'function'
+                        ? calcularTiempoEstimadoPedido(order.items || [])
+                        : { dias: Math.max(4, (order.items || []).reduce((s, i) => s + (Number(i.qty) || 1), 0) * 4), fechaFormateada: '' });
+
+                const etaTexto = `${eta.dias} días${eta.fechaFormateada ? ` (aprox. ${eta.fechaFormateada})` : ''}`;
+
+                // Dirección elegida en el pedido (o la predeterminada si es un pedido anterior)
+                const dir = order.direccionEnvio || (typeof obtenerDireccionPredeterminadaUsuario === 'function'
+                    ? obtenerDireccionPredeterminadaUsuario(order.username || sesion.username)
+                    : null);
+
+                const destinatario = dir?.nombre || dir?.name || order.cliente || 'Cliente';
+                const dirLinea = dir
+                    ? [
+                        dir.calle || dir.street || '',
+                        dir.colonia || dir.colony || dir.neighborhood || '',
+                        dir.ciudad || dir.city || '',
+                        dir.estado || dir.state || '',
+                        (dir.cp || dir.zip) ? `C.P. ${dir.cp || dir.zip}` : '',
+                        'México'
+                    ].filter(Boolean).join(', ')
+                    : 'Sin dirección registrada';
+                const dirTel = dir?.telefono || dir?.phone || '';
 
                 const itemsHTML = (order.items || []).map((item, idx) => {
                     const lineTotal = Number(item.unitPrice || 0) * Number(item.qty || 1);
@@ -440,7 +474,6 @@
 
                 return `
                     <article class="bg-white rounded-3xl border border-gray-200/90 shadow-sm overflow-hidden">
-                        <!-- ENCABEZADO GRIS ESTILO AMAZON -->
                         <div class="bg-[#F0F2F2]/80 border-b border-gray-200/80 px-6 py-4 flex flex-wrap items-center justify-between gap-4 text-xs">
                             <div class="flex flex-wrap items-center gap-6 md:gap-10">
                                 <div>
@@ -453,7 +486,7 @@
                                 </div>
                                 <div>
                                     <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Enviar a</p>
-                                    <p class="text-sm font-medium text-pool-cafe mt-0.5">${escapeHTML(order.cliente || 'Cliente')}</p>
+                                    <p class="text-sm font-medium text-pool-cafe mt-0.5">${escapeHTML(destinatario)}</p>
                                 </div>
                             </div>
 
@@ -467,9 +500,7 @@
                             </div>
                         </div>
 
-                        <!-- CUERPO DE LA TARJETA -->
                         <div class="p-6 flex flex-col lg:flex-row justify-between gap-6">
-                            <!-- Izquierda: Estatus + Muebles -->
                             <div class="flex-1 min-w-0">
                                 <div class="flex flex-wrap items-center gap-2.5 mb-1.5">
                                     <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border ${meta.bg} ${meta.text}">
@@ -478,14 +509,26 @@
                                     </span>
                                     <span class="text-xs text-gray-500">${paymentDetail}</span>
                                 </div>
-                                <p class="text-xs text-gray-500 mb-4">${meta.subtitle}</p>
+                                <p class="text-xs text-gray-500 mb-3">${meta.subtitle}</p>
+
+                                <!-- Tiempo estimado y dirección de envío -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5 bg-[#F5F5F7]/80 border border-gray-200/70 rounded-2xl p-3.5 text-xs">
+                                    <div>
+                                        <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Tiempo estimado de entrega</p>
+                                        <p class="font-semibold text-pool-cafe mt-0.5">${escapeHTML(etaTexto)}</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Dirección de envío</p>
+                                        <p class="text-pool-dark font-medium mt-0.5 leading-snug">${escapeHTML(dirLinea)}</p>
+                                        ${dirTel ? `<p class="text-[11px] text-gray-500 mt-0.5">Tel: ${escapeHTML(dirTel)}</p>` : ''}
+                                    </div>
+                                </div>
 
                                 <div>
                                     ${itemsHTML}
                                 </div>
                             </div>
 
-                            <!-- Derecha: Acciones del cliente (Estilo Amazon) -->
                             <div class="w-full lg:w-64 flex flex-col gap-2.5 flex-shrink-0 border-t lg:border-t-0 lg:border-l border-gray-100 pt-4 lg:pt-0 lg:pl-6 justify-center">
                                 <button type="button" onclick="descargarPdfDePedido('${escapeHTML(order.id)}')" class="w-full bg-pool-cafe text-white text-xs font-semibold py-2.5 px-4 rounded-full hover:opacity-90 transition shadow-sm cursor-pointer">
                                     Descargar comprobante PDF

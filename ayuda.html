@@ -184,43 +184,61 @@
         </header>
     </div>
 
-    <!-- CONTENIDO PRINCIPAL: PREGUNTAS FRECUENTES (Maquetado con estilos.css) -->
+    <!-- CONTENIDO PRINCIPAL: PREGUNTAS FRECUENTES (Bento Box Estático) -->
     <main class="flex-grow flex flex-col justify-center">
         <section class="max-w-6xl mx-auto px-4 md:px-6 pt-28 pb-20 w-full">
-            
+
             <!-- Título Principal -->
-            <div class="text-center mb-12 mt-6">
+            <div class="text-center mb-12 mt-8">
                 <p class="text-xs text-gray-400 font-semibold tracking-widest uppercase mb-3">Preguntas Frecuentes</p>
                 <h1 class="text-4xl md:text-5xl font-semibold tracking-tight text-gray-900">
                     Todo lo que necesitas saber.
                 </h1>
+
+                <!-- Barra exclusiva de Administrador (solo visible si role === 'admin') -->
+                <div id="admin-ayuda-bar" class="hidden mt-6 flex items-center justify-center">
+                    <button type="button" onclick="openAyudaWhatsAppModal()" class="inline-flex items-center gap-2 bg-pool-cafe text-white px-5 py-2.5 rounded-full text-xs font-semibold hover:opacity-90 transition shadow-md cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
+                        </svg>
+                        Editar enlace de WhatsApp
+                    </button>
+                </div>
             </div>
 
-            <!-- Cuadrícula Bento Box controlada por estilos.css -->
+            <!-- Cuadrícula Bento Box de 2 Columnas (estilos.css) -->
             <div class="faq-grid">
 
-                <!-- Tarjeta 1 -->
+                <!-- Tarjeta 1: Tiempos de entrega (4 días por producto) -->
                 <div class="faq-card">
                     <h3 class="text-xl font-semibold text-gray-900 mb-3">¿Cuáles son los tiempos de entrega?</h3>
-                    <p class="text-gray-600 font-light leading-relaxed text-sm md:text-base">Nuestros muebles son fabricados a medida en nuestro taller en Santiago de Querétaro. El tiempo estimado de producción base es de 15 a 20 días hábiles. En caso de alta demanda, el sistema te notificará cualquier ajuste.</p>
+                    <p class="text-gray-600 font-light leading-relaxed text-sm md:text-base">
+                        Nuestros muebles se fabrican a medida en nuestro taller en Santiago de Querétaro. El tiempo estimado de entrega es de <strong>aproximadamente 4 días por cada producto comprado</strong> (por ejemplo, 2 muebles toman 8 días y 3 muebles 12 días). Al confirmar tu compra, el sistema calcula automáticamente la fecha estimada en tu pedido y en tu comprobante PDF.
+                    </p>
                 </div>
 
-                <!-- Tarjeta 2 -->
+                <!-- Tarjeta 2: Política 80/20 (conectada desde registro.html) -->
                 <div id="politica-80-20" class="faq-card scroll-mt-32">
                     <h3 class="text-xl font-semibold text-gray-900 mb-3">¿Cómo funciona la política 80/20?</h3>
-                    <p class="text-gray-600 font-light leading-relaxed text-sm md:text-base">Para iniciar la producción solicitamos un anticipo del 80%. El 20% restante se liquida al momento de la entrega de tu producto, garantizando así tu completa satisfacción con el resultado final.</p>
+                    <p class="text-gray-600 font-light leading-relaxed text-sm md:text-base">
+                        Para iniciar la producción solicitamos un anticipo del 80%. El 20% restante se liquida al momento de la entrega de tu producto, garantizando así tu completa satisfacción con el resultado final.
+                    </p>
                 </div>
 
                 <!-- Tarjeta 3 -->
                 <div class="faq-card">
                     <h3 class="text-xl font-semibold text-gray-900 mb-3">¿Hacen envíos fuera de Querétaro?</h3>
-                    <p class="text-gray-600 font-light leading-relaxed text-sm md:text-base">Nuestra logística cubre Santiago de Querétaro y áreas metropolitanas circundantes. Para envíos a otras partes de la república, por favor contáctanos por WhatsApp para cotizar un flete especializado.</p>
+                    <p class="text-gray-600 font-light leading-relaxed text-sm md:text-base">
+                        Nuestra logística cubre Santiago de Querétaro y áreas metropolitanas circundantes. Para envíos a otras partes de la república, por favor contáctanos por WhatsApp para cotizar un flete especializado.
+                    </p>
                 </div>
 
                 <!-- Tarjeta 4 -->
                 <div class="faq-card">
                     <h3 class="text-xl font-semibold text-gray-900 mb-3">¿Puedo personalizar las medidas?</h3>
-                    <p class="text-gray-600 font-light leading-relaxed text-sm md:text-base">¡Por supuesto! Al ser fabricantes directos, podemos adaptar la mayoría de nuestros modelos a las dimensiones exactas de tu espacio. Puedes escribirnos para cualquier proyecto a medida.</p>
+                    <p class="text-gray-600 font-light leading-relaxed text-sm md:text-base">
+                        ¡Por supuesto! Al ser fabricantes directos, podemos adaptar la mayoría de nuestros modelos a las dimensiones exactas de tu espacio. Puedes escribirnos para cualquier proyecto a medida.
+                    </p>
                 </div>
 
                 <!-- Tarjeta de Contacto Ampliada -->
@@ -229,8 +247,8 @@
                         <h3 class="text-2xl font-semibold text-gray-900 mb-2">¿Sigues con dudas? Contáctanos.</h3>
                         <p class="text-gray-600 font-light text-sm md:text-base">Nuestro equipo en Pool Mueblería está listo para ayudarte personalmente.</p>
                     </div>
-                    
-                    <a href="contacto.html" class="btn-whatsapp">
+
+                    <a id="ayuda-whatsapp-btn" href="https://wa.me/524421234567" target="_blank" rel="noopener noreferrer" class="btn-whatsapp">
                         <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                             <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.888-.788-1.487-1.761-1.663-2.06-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
                         </svg>
@@ -241,6 +259,129 @@
             </div>
         </section>
     </main>
+
+    <!-- MODAL PARA EDITAR EL ENLACE DE WHATSAPP (SOLO ADMIN) -->
+    <div id="ayuda-whatsapp-modal" class="fixed inset-0 z-[120] flex items-center justify-center hidden p-4">
+        <div id="ayuda-whatsapp-backdrop" onclick="closeAyudaWhatsAppModal()" class="absolute inset-0 bg-black/30 backdrop-blur-sm transition-opacity opacity-0"></div>
+
+        <div id="ayuda-whatsapp-content" class="relative w-full max-w-md bg-white rounded-[2rem] shadow-2xl overflow-hidden transform scale-95 opacity-0 transition-all duration-300 text-left">
+            <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-pool-cafe">Panel de Control</p>
+                    <h2 class="text-lg font-semibold text-pool-dark">Enlace de WhatsApp (Ayuda)</h2>
+                </div>
+                <button type="button" onclick="closeAyudaWhatsAppModal()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <form onsubmit="saveAyudaWhatsAppUrl(event)" class="p-6 space-y-4">
+                <div>
+                    <label for="ayuda-whatsapp-input" class="block text-xs font-semibold text-pool-dark mb-1.5">Enlace de WhatsApp o grupo</label>
+                    <input type="url" id="ayuda-whatsapp-input" required placeholder="https://wa.me/524421234567 o https://chat.whatsapp.com/..." class="w-full bg-[#F5F5F7]/70 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:bg-white focus:border-pool-cafe transition">
+                    <p class="text-[11px] text-gray-400 mt-1.5">Puedes pegar un enlace directo a tu número (wa.me) o el enlace de invitación de un grupo.</p>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2">
+                    <button type="button" onclick="restoreAyudaWhatsAppUrl()" class="text-xs font-medium text-gray-500 hover:text-pool-cafe transition cursor-pointer">
+                        Restaurar
+                    </button>
+                    <div class="flex gap-2.5">
+                        <button type="button" onclick="closeAyudaWhatsAppModal()" class="px-5 py-2 rounded-full border border-pool-cafe text-pool-cafe text-xs font-semibold hover:bg-gray-50 transition cursor-pointer">
+                            Cancelar
+                        </button>
+                        <button type="submit" style="border-radius: 9999px; width: auto; padding: 8px 20px;" class="bg-pool-cafe text-white text-xs font-semibold hover:opacity-90 transition shadow-md cursor-pointer">
+                            Guardar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- LÓGICA DE ENLACE EDITABLE EN AYUDA -->
+    <script>
+        const AYUDA_WHATSAPP_KEY = 'pool_ayuda_whatsapp_url';
+        const AYUDA_WHATSAPP_DEFAULT = 'https://wa.me/524421234567';
+
+        function isAyudaAdmin() {
+            if (typeof PoolDB === 'undefined') return false;
+            const sesion = PoolDB.obtenerSesion();
+            return Boolean(sesion && sesion.role === 'admin');
+        }
+
+        function getAyudaWhatsAppUrl() {
+            const saved = localStorage.getItem(AYUDA_WHATSAPP_KEY);
+            return saved && saved.trim() ? saved.trim() : AYUDA_WHATSAPP_DEFAULT;
+        }
+
+        function renderAyudaPage() {
+            const adminBar = document.getElementById('admin-ayuda-bar');
+            const waBtn = document.getElementById('ayuda-whatsapp-btn');
+
+            if (adminBar) adminBar.classList.toggle('hidden', !isAyudaAdmin());
+            if (waBtn) waBtn.setAttribute('href', getAyudaWhatsAppUrl());
+        }
+
+        function openAyudaWhatsAppModal() {
+            if (!isAyudaAdmin()) return;
+            const input = document.getElementById('ayuda-whatsapp-input');
+            if (input) input.value = getAyudaWhatsAppUrl();
+
+            const modal = document.getElementById('ayuda-whatsapp-modal');
+            const backdrop = document.getElementById('ayuda-whatsapp-backdrop');
+            const content = document.getElementById('ayuda-whatsapp-content');
+            if (!modal) return;
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                if (backdrop) backdrop.classList.remove('opacity-0');
+                if (content) {
+                    content.classList.remove('scale-95', 'opacity-0');
+                    content.classList.add('scale-100', 'opacity-100');
+                }
+            }, 10);
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeAyudaWhatsAppModal() {
+            const modal = document.getElementById('ayuda-whatsapp-modal');
+            const backdrop = document.getElementById('ayuda-whatsapp-backdrop');
+            const content = document.getElementById('ayuda-whatsapp-content');
+            if (!modal) return;
+
+            if (backdrop) backdrop.classList.add('opacity-0');
+            if (content) {
+                content.classList.remove('scale-100', 'opacity-100');
+                content.classList.add('scale-95', 'opacity-0');
+            }
+            setTimeout(() => modal.classList.add('hidden'), 300);
+            document.body.style.overflow = 'auto';
+        }
+
+        function saveAyudaWhatsAppUrl(e) {
+            e.preventDefault();
+            const input = document.getElementById('ayuda-whatsapp-input');
+            let url = (input?.value || '').trim();
+            if (!url) return;
+            if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+
+            localStorage.setItem(AYUDA_WHATSAPP_KEY, url);
+            closeAyudaWhatsAppModal();
+            renderAyudaPage();
+        }
+
+        function restoreAyudaWhatsAppUrl() {
+            localStorage.removeItem(AYUDA_WHATSAPP_KEY);
+            closeAyudaWhatsAppModal();
+            renderAyudaPage();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderAyudaPage();
+            setTimeout(renderAyudaPage, 400);
+        });
+    </script>
 
     <!-- FOOTER -->
     <footer class="border-t border-gray-200 py-8 text-center text-xs text-gray-500 mt-auto">
